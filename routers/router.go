@@ -15,6 +15,8 @@ func Init() error {
 		return fmt.Errorf("services not initialized before routers.Init")
 	}
 
+	web.ErrorController(&controllers.ErrorController{})
+
 	// Compatibility plain-text health probe.
 	web.Router("/healthz", &controllers.HealthController{}, "get:Plain;head:Plain")
 

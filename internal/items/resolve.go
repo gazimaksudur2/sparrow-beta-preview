@@ -39,6 +39,9 @@ func PageSlug(requestPath string) (string, bool) {
 	if slug == "" || slug == "." || slug == ".." {
 		return "", false
 	}
+	if slug == "header" || slug == "footer" {
+		return "", false
+	}
 	if strings.Contains(slug, "\\") {
 		return "", false
 	}

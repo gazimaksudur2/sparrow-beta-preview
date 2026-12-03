@@ -82,6 +82,17 @@
   display: inline-flex;
 }
 
+/* No additional slide content means there is nothing to navigate. */
+/* .pres__tiles-container .tile-container:has(.slides:empty) .slide-arrow {
+  display: none !important;
+} */
+
+/* Hide the control that would move beyond either end of the carousel. */
+.pres__tiles-container .tile-container:has(.pres__indicators .point.current:first-child) .slide-prev,
+.pres__tiles-container .tile-container:has(.pres__indicators .point.current:last-child) .slider-next {
+  display: none !important;
+}
+
 .pres__tiles-container .slide-arrow svg.icon,
 .pres__tiles-container .slide-arrow svg {
   width: 12px;

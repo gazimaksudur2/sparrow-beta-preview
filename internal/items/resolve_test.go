@@ -18,6 +18,10 @@ func TestPageSlug(t *testing.T) {
 		{"/static/img/x.svg", "", false},
 		{"/healthz", "", false},
 		{"/images/x.png", "", false},
+		{"/header", "", false},
+		{"/footer", "", false},
+		{"/header/", "", false},
+		{"/footer/", "", false},
 		{"/.", "home", true},  // path.Clean("/.") == "/"
 		{"/..", "home", true}, // path.Clean("/..") == "/"
 	}

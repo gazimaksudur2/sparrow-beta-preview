@@ -34,8 +34,7 @@ func (c *PageController) Get() {
 	path := c.Ctx.Request.URL.Path
 	fragments, ok := items.Fragments(path)
 	if !ok {
-		c.Ctx.Output.SetStatus(http.StatusNotFound)
-		c.Ctx.Output.Body([]byte("404 page not found"))
+		writeNotFound(&c.Controller)
 		return
 	}
 
@@ -51,6 +50,10 @@ func (c *PageController) Get() {
 				status = http.StatusGatewayTimeout
 			} else if strings.Contains(res.Err.Error(), "CDN 404") {
 				status = http.StatusNotFound
+			}
+			if status == http.StatusNotFound {
+				writeNotFound(&c.Controller)
+				return
 			}
 			c.Ctx.Output.SetStatus(status)
 			c.Ctx.Output.Body([]byte(fmt.Sprintf("failed to load fragment %q: %v", res.Slug, res.Err)))
