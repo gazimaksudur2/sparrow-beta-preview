@@ -25,6 +25,7 @@ func Init() error {
 		web.NSRouter("/health", &controllers.HealthController{}, "get:Get;head:Get"),
 		web.NSRouter("/cache", &controllers.CacheController{}, "get:Get;head:Get"),
 		web.NSRouter("/routes", &controllers.RoutesController{}, "get:Get;head:Get"),
+		web.NSRouter("/get-activities/:location", &controllers.ActivitiesController{}, "get:Get;head:Get"),
 	)
 	web.AddNamespace(ns)
 

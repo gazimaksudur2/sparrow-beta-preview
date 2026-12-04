@@ -2,82 +2,82 @@
 
 Beego v2 application that dynamically resolves page routes to CDN JSON
 fragments, concurrently fetches header/page/footer, caches the top 3 recent
-responses (5-minute TTL), and composes full HTML pages. JSON API endpoints
-expose health, cache, and route-resolution metadata.
+responses (5-minute TTL), and composes full HTML pages. Home `/` uses a local
+static body template hydrated from TravelAPI based on `tiles_component`.
 
 ## Layout
 
 ```
-main.go                 # Beego entrypoint
-conf/app.conf           # Beego config (includes cdnbaseurl)
-controllers/            # SSR + JSON API controllers
-routers/                # route registration
-services/               # process bootstrap (CDN base URL, cache, client)
-internal/               # reusable core (path resolve, cache, cdn, render)
-static/                 # static assets served at /static/
-images/                 # image assets served at /images/
+main.go
+conf/app.conf
+controllers/
+routers/
+services/
+internal/                 # cache, cdn, items, render, travel, home
+templates/home/body.html  # static home body (placeholder / editable)
+static/
+images/
 ```
+
+## Config (`conf/app.conf`)
+
+| Key | Purpose |
+|-----|---------|
+| `cdnbaseurl` | CDN preview root |
+| `originurl` | Site host; first label selects CDN folder |
+| `travelapiurl` | TravelAPI base (`.../v1`) |
+| `travelapiorigin` | `Origin` header on TravelAPI `/location` and `/category/details` |
+| `xapikey` | Shared API key for TravelAPI + `/api/v1/get-activities` |
+
+Env overrides: `CDN_BASE_URL`, `ORIGIN_URL`, `TRAVEL_API_URL`, `TRAVEL_API_ORIGIN`, `X_API_KEY`, `PORT`.
+
+TravelAPI calls always send `Accept: application/json`, `Origin`, and `X-Api-Key`. Category uses `?items=true` (boolean include-flag — not a page size; omit → empty `Result`, numeric like `12` → 400). Listings are nested (`Result.Items[].Property` / `Partner` / `GeoInfo`); `FeatureImage` resolves via `PropertyImageURL` against `https://imgservice.varoom.com` (`.jpg` → `/640x417/…`, otherwise `/jpg/…`). Home tile hydration probes each final image URL (HEAD, then ranged GET) and only displays listings that return 200/206, then caps with `total_tiles`.
+
+### TravelAPI / activities logs
+
+Server stdout includes prefixed traces (API key values are never logged):
+
+- `[travelapi]` — upstream request start/ok/error with op, URL, status, bytes, elapsed; location slug + category listing counts
+- `[home-hydrate]` — per `tiles_block_id` start/ok/empty/error and inject summary for `/`
+- `[get-activities]` — inbound `/api/v1/get-activities/:location` auth failures and success/error with elapsed
 
 ## Dynamic SSR routing
 
-CDN base URL comes from `cdnbaseurl` in `conf/app.conf` (override with
-`CDN_BASE_URL`).
+| Request path | Behavior |
+|--------------|----------|
+| `/` | CDN header + **static** `templates/home/body.html` + CDN footer; hydrate `#tiles_block_id` via TravelAPI using full `tiles_component.keyword` values. Loads `/static/css/home-overrides.css`. |
+| other paths | basename → CDN `{slug}.json` as before |
 
-| Request path | Page slug | Fragments fetched |
-|--------------|-----------|-------------------|
-| `/` | `home` (only hardcoded page) | header, home, footer |
-| `/privacy-policy` | `privacy-policy` (basename) | header, privacy-policy, footer |
-| `/blog/untitled-post-wrurmp` | `untitled-post-wrurmp` (basename) | header, untitled-post-wrurmp, footer |
-| `/anything-else` | basename of path | header, `{slug}`, footer |
-
-If the page fragment CDN GET returns 404, the UI responds 404. Reserved
-prefixes (`/api`, `/static`, `/healthz`) are not treated as pages.
+If TravelAPI fails or returns no listings for a block, that block keeps its static placeholder tiles.
 
 ## JSON API
 
 | Method | Path | Description |
 |--------|------|-------------|
-| GET | `/api/v1/health` | JSON health + CDN base URL |
-| GET | `/api/v1/cache` | LRU cache size, TTL, keys (MRU→LRU) |
-| GET | `/api/v1/routes` | Dynamic resolution rules |
+| GET | `/api/v1/health` | Health + CDN base URL |
+| GET | `/api/v1/cache` | LRU cache status |
+| GET | `/api/v1/routes` | Route resolution rules |
+| GET | `/api/v1/get-activities/:location` | TravelAPI category details (`?items=true`). Requires header `X-Api-Key`. |
 
-Compatibility probe: `GET /healthz` → plain `ok`
+Auth failures return `401 {"error":"unauthorized"}`. Missing location returns `400 {"error":"location is required"}`.
 
 ## Run
-
-From the repository root:
 
 ```bash
 go run .
 ```
-
-Optional environment variables:
-
-- `PORT` — listen port (default `8080` from `conf/app.conf`)
-- `CDN_BASE_URL` — overrides `cdnbaseurl` from config
-
-Static assets: `/static/` and `/images/`.
-
-Home `/` additionally loads `/static/css/home-overrides.css` (property-tile polish only).
 
 ## Smoke test
 
 ```bash
 curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8080/
 curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8080/privacy-policy
-curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8080/site-terms
-curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8080/blog/untitled-post-wrurmp
-curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8080/no-such-page
 curl -s http://localhost:8080/healthz
 curl -s http://localhost:8080/api/v1/health
-curl -s http://localhost:8080/api/v1/routes
-curl -s http://localhost:8080/api/v1/cache
+curl -s -o /dev/null -w "%{http_code}\n" -H 'X-Api-Key: wrong' http://localhost:8080/api/v1/get-activities/ontario
+curl -s -H 'X-Api-Key: changeme' http://localhost:8080/api/v1/get-activities/ontario
 ```
-
-Expect `200` for known CDN pages and APIs, and `404` for missing CDN pages.
 
 ## Cache
 
-In-memory LRU, max size **3**, TTL **5 minutes**, keyed by fragment slug
-(`header`, `footer`, `home`, …). Header/footer stay hot across navigations while
-page fragments rotate through the third slot.
+In-memory LRU, max size **3**, TTL **5 minutes**, keyed by fragment slug.

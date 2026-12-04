@@ -1,0 +1,188 @@
+package travel
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+)
+
+func TestColonizeSlug(t *testing.T) {
+	if got := ColonizeSlug("canada/ontario"); got != "canada:ontario" {
+		t.Fatalf("got %q", got)
+	}
+	if got := ColonizeSlug("/usa/florida/destin/"); got != "usa:florida:destin" {
+		t.Fatalf("got %q", got)
+	}
+}
+
+func TestResolveLocationAndCategoryNestedItems(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/v1/location", func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Origin") != "ownerdirect.com" {
+			t.Fatalf("location missing Origin: %q", r.Header.Get("Origin"))
+		}
+		if r.Header.Get("X-Api-Key") != "dev-secret-key-123" {
+			t.Fatalf("location missing X-Api-Key: %q", r.Header.Get("X-Api-Key"))
+		}
+		if r.URL.Query().Get("keyword") != "Toronto, ON, Canada" {
+			t.Fatalf("unexpected keyword %q", r.URL.Query().Get("keyword"))
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"Keyword": "Toronto, ON, Canada",
+			"GeoInfo": map[string]any{
+				"LocationSlug":     "canada/ontario/toronto",
+				"Slug":             "canada/ontario/toronto",
+				"Country":          "Canada",
+				"State":            "Ontario",
+				"FormattedAddress": "Toronto, ON, Canada",
+			},
+		})
+	})
+	mux.HandleFunc("/v1/category/details/canada:ontario:toronto", func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Origin") != "ownerdirect.com" {
+			t.Fatalf("category missing Origin")
+		}
+		if r.Header.Get("X-Api-Key") != "dev-secret-key-123" {
+			t.Fatalf("category missing X-Api-Key")
+		}
+		if r.URL.Query().Get("items") != "true" {
+			t.Fatalf("items query must be true, got %q", r.URL.RawQuery)
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"Success": true,
+			"Result": map[string]any{
+				"Count": 72279,
+				"Items": []map[string]any{
+					{
+						"ID": "HA-321564350",
+						"GeoInfo": map[string]any{
+							"City":    "Flagstaff",
+							"Display": "Flagstaff, Arizona, United States",
+						},
+						"Property": map[string]any{
+							"PropertyName": "Downtown Flagstaff Bungalow - 5 minute walk to downtown",
+							"PropertySlug": "downtown-flagstaff-bungalow-5-minute-walk-to-downtown",
+							"PropertyType": "House",
+							"FeatureImage": "downtown-flagstaff-bun-us-flagstaff-ha-321564350-0.jpg",
+							"Price":        307.11,
+							"CachePrice":   307.11,
+							"TopAmenities": []string{"Hot Tub", "Parking", "Balcony/Terrace", "Kitchen"},
+							"Counts":       map[string]any{"Reviews": 403},
+						},
+						"Partner": map[string]any{
+							"URL": "https://www.vrbo.com/search?selected=27134753&regionId=1218",
+						},
+					},
+				},
+			},
+		})
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+
+	c := NewClient(srv.URL+"/v1", "ownerdirect.com", "dev-secret-key-123")
+	loc, err := c.ResolveLocation(context.Background(), "Toronto, ON, Canada")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if loc.Slug != "canada/ontario/toronto" {
+		t.Fatalf("slug %q", loc.Slug)
+	}
+	cat, err := c.CategoryDetails(context.Background(), loc.Slug)
+	if err != nil {
+		t.Fatal(err)
+	}
+	listings := cat.Result.Listings()
+	if len(listings) != 1 {
+		t.Fatalf("listings %#v", listings)
+	}
+	item := listings[0]
+	if item.DisplayTitle() != "Downtown Flagstaff Bungalow - 5 minute walk to downtown" {
+		t.Fatalf("title %q", item.DisplayTitle())
+	}
+	wantImg := "https://imgservice.varoom.com/640x417/downtown-flagstaff-bun-us-flagstaff-ha-321564350-0.jpg"
+	if item.DisplayImage() != wantImg {
+		t.Fatalf("image %q", item.DisplayImage())
+	}
+	if !strings.HasPrefix(item.DisplayPrice(), "From $307") {
+		t.Fatalf("price %q", item.DisplayPrice())
+	}
+	if item.DisplayType() != "House" {
+		t.Fatalf("type %q", item.DisplayType())
+	}
+	if item.DisplayLocation() != "Flagstaff, Arizona, United States" {
+		t.Fatalf("location %q", item.DisplayLocation())
+	}
+	if !strings.Contains(item.DisplayURL(), "vrbo.com") {
+		t.Fatalf("url %q", item.DisplayURL())
+	}
+	if len(item.DisplayAmenities()) != 4 {
+		t.Fatalf("amenities %#v", item.DisplayAmenities())
+	}
+}
+
+func TestGetActivities(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/v1/location", func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("X-Api-Key") == "" {
+			t.Fatal("expected X-Api-Key on location")
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"GeoInfo": map[string]any{"LocationSlug": "usa/florida/destin"},
+		})
+	})
+	mux.HandleFunc("/v1/category/details/usa:florida:destin", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("items") != "true" {
+			t.Fatalf("items=%q", r.URL.Query().Get("items"))
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"Success": true, "Result": map[string]any{"Count": 0}})
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+
+	c := NewClient(srv.URL+"/v1", "ownerdirect.com", "dev-secret-key-123")
+	cat, err := c.GetActivities(context.Background(), "destin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cat.Result.Count != 0 {
+		t.Fatalf("count %d", cat.Result.Count)
+	}
+}
+
+func TestFlatListingFallback(t *testing.T) {
+	item := Listing{
+		ID:        "p1",
+		Title:     "Lake House",
+		Image:     "https://example.com/a.jpg",
+		PriceFrom: 120,
+	}
+	if item.DisplayTitle() != "Lake House" {
+		t.Fatal(item.DisplayTitle())
+	}
+	if item.DisplayImage() != "https://example.com/a.jpg" {
+		t.Fatal(item.DisplayImage())
+	}
+}
+
+func TestPropertyImageURL(t *testing.T) {
+	base := "https://imgservice.varoom.com"
+	cases := []struct {
+		feature string
+		want    string
+	}{
+		{"", ""},
+		{"  ", ""},
+		{"downtown-flagstaff-bun-us-flagstaff-ha-321564350-0.jpg", base + "/640x417/downtown-flagstaff-bun-us-flagstaff-ha-321564350-0.jpg"},
+		{"Downtown.JPG", base + "/640x417/Downtown.JPG"},
+		{"AzRT8xsWDLcIb870djrKFRX11IQf69xPiyIzIO_JKLa4SGWLX6PJCZdsWfg0KxD3", base + "/jpg/AzRT8xsWDLcIb870djrKFRX11IQf69xPiyIzIO_JKLa4SGWLX6PJCZdsWfg0KxD3"},
+	}
+	for _, tc := range cases {
+		if got := PropertyImageURL(base+"/", tc.feature); got != tc.want {
+			t.Fatalf("PropertyImageURL(%q)=%q want %q", tc.feature, got, tc.want)
+		}
+	}
+}

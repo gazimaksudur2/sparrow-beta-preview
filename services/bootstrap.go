@@ -11,6 +11,7 @@ import (
 
 	"sparrowPresto/internal/cache"
 	"sparrowPresto/internal/cdn"
+	"sparrowPresto/internal/travel"
 )
 
 const (
@@ -20,9 +21,13 @@ const (
 
 // App holds process-wide dependencies shared by Beego controllers.
 type App struct {
-	BaseURL string
-	Cache   *cache.TTLLRU
-	CDN     *cdn.Client
+	BaseURL         string
+	TravelAPIURL    string
+	TravelAPIOrigin string
+	APIKey          string
+	Cache           *cache.TTLLRU
+	CDN             *cdn.Client
+	Travel          *travel.Client
 }
 
 var (
@@ -30,20 +35,52 @@ var (
 	current *App
 )
 
-// Init reads CDN base URL config and wires the CDN client + response cache.
+// Init reads config and wires CDN + TravelAPI clients and response cache.
 func Init() (*App, error) {
 	baseURL, err := resolveBaseURL()
 	if err != nil {
 		return nil, err
 	}
-	
+
+	travelURL, err := configOrEnv("TRAVEL_API_URL", "travelapiurl")
+	if err != nil {
+		return nil, err
+	}
+	travelURL = strings.TrimRight(strings.TrimSpace(travelURL), "/")
+	if travelURL == "" {
+		return nil, fmt.Errorf("travelapiurl is required")
+	}
+
+	travelOrigin, err := configOrEnv("TRAVEL_API_ORIGIN", "travelapiorigin")
+	if err != nil {
+		return nil, err
+	}
+	travelOrigin = strings.TrimSpace(travelOrigin)
+	if travelOrigin == "" {
+		return nil, fmt.Errorf("travelapiorigin is required")
+	}
+
+	apiKey, err := configOrEnv("X_API_KEY", "xapikey")
+	if err != nil {
+		return nil, err
+	}
+	apiKey = strings.TrimSpace(apiKey)
+	if apiKey == "" {
+		return nil, fmt.Errorf("xapikey is required")
+	}
+
 	responseCache := cache.NewTTLLRU(DefaultCacheMaxSize, DefaultCacheTTL)
 	cdnClient := cdn.NewClient(baseURL, responseCache)
+	travelClient := travel.NewClient(travelURL, travelOrigin, apiKey)
 
 	app := &App{
-		BaseURL: baseURL,
-		Cache:   responseCache,
-		CDN:     cdnClient,
+		BaseURL:         baseURL,
+		TravelAPIURL:    travelURL,
+		TravelAPIOrigin: travelOrigin,
+		APIKey:          apiKey,
+		Cache:           responseCache,
+		CDN:             cdnClient,
+		Travel:          travelClient,
 	}
 
 	mu.Lock()
@@ -57,6 +94,17 @@ func Get() *App {
 	mu.RLock()
 	defer mu.RUnlock()
 	return current
+}
+
+func configOrEnv(envKey, confKey string) (string, error) {
+	if v := strings.TrimSpace(os.Getenv(envKey)); v != "" {
+		return v, nil
+	}
+	v, err := web.AppConfig.String(confKey)
+	if err != nil {
+		return "", fmt.Errorf("read %s: %w", confKey, err)
+	}
+	return v, nil
 }
 
 func resolveBaseURL() (string, error) {
@@ -82,13 +130,13 @@ func resolveBaseURL() (string, error) {
 		}
 		originURL = strings.TrimSpace(originURL)
 	}
-	trimmed_origin := strings.Trim(originURL, "/")
-	if trimmed_origin == "" {
+	trimmedOrigin := strings.Trim(originURL, "/")
+	if trimmedOrigin == "" {
 		return "", fmt.Errorf("originurl is required (conf/app.conf or ORIGIN_URL)")
 	}
-	origin_parts := strings.Split(trimmed_origin, ".")
-	if len(origin_parts) < 2 {
+	originParts := strings.Split(trimmedOrigin, ".")
+	if len(originParts) < 2 {
 		return "", fmt.Errorf("originurl must be a valid domain (e.g., example.com)")
 	}
-	return baseURL + "/" + origin_parts[0], nil
+	return baseURL + "/" + originParts[0], nil
 }

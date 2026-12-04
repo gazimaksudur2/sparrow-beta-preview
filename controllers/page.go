@@ -10,12 +10,14 @@ import (
 
 	"github.com/beego/beego/v2/server/web"
 
+	"sparrowPresto/internal/home"
 	"sparrowPresto/internal/items"
 	"sparrowPresto/internal/render"
 	"sparrowPresto/services"
 )
 
 const requestTimeout = 10 * time.Second
+const homeRequestTimeout = 25 * time.Second
 
 // PageController serves SSR HTML with dynamic CDN page resolution.
 type PageController struct {
@@ -38,7 +40,19 @@ func (c *PageController) Get() {
 		return
 	}
 
-	ctx, cancel := context.WithTimeout(c.Ctx.Request.Context(), requestTimeout)
+	var pageSlug string
+	for _, slug := range fragments {
+		if slug != "header" && slug != "footer" {
+			pageSlug = slug
+			break
+		}
+	}
+
+	timeout := requestTimeout
+	if pageSlug == items.HomeSlug {
+		timeout = homeRequestTimeout
+	}
+	ctx, cancel := context.WithTimeout(c.Ctx.Request.Context(), timeout)
 	defer cancel()
 
 	results := app.CDN.FetchAll(ctx, fragments)
@@ -74,14 +88,6 @@ func (c *PageController) Get() {
 		c.Ctx.Output.Body([]byte("missing footer fragment"))
 		return
 	}
-
-	var pageSlug string
-	for _, slug := range fragments {
-		if slug != "header" && slug != "footer" {
-			pageSlug = slug
-			break
-		}
-	}
 	pageBody, ok := bySlug[pageSlug]
 	if !ok {
 		c.Ctx.Output.SetStatus(http.StatusInternalServerError)
@@ -92,6 +98,13 @@ func (c *PageController) Get() {
 	var extraCSS []string
 	if pageSlug == items.HomeSlug {
 		extraCSS = append(extraCSS, "/static/css/home-overrides.css")
+		homePage, err := prepareHomePage(ctx, app, pageBody)
+		if err != nil {
+			c.Ctx.Output.SetStatus(http.StatusInternalServerError)
+			c.Ctx.Output.Body([]byte(fmt.Sprintf("home render error: %v", err)))
+			return
+		}
+		pageBody = homePage
 	}
 
 	html, err := render.Compose(headerBody, pageBody, footerBody, extraCSS...)
@@ -100,7 +113,27 @@ func (c *PageController) Get() {
 		c.Ctx.Output.Body([]byte(fmt.Sprintf("render error: %v", err)))
 		return
 	}
+	writeHTML(c, html)
+}
 
+func prepareHomePage(ctx context.Context, app *services.App, cdnHome []byte) ([]byte, error) {
+	parsed, err := home.ParseCDN(cdnHome)
+	if err != nil {
+		return nil, err
+	}
+	root, err := home.RepoRoot()
+	if err != nil {
+		return nil, err
+	}
+	bodyHTML, err := home.LoadStaticBody(root)
+	if err != nil {
+		return nil, err
+	}
+	bodyHTML = home.HydrateBody(ctx, bodyHTML, parsed.TilesComponent, app.Travel)
+	return home.BuildPageJSON(cdnHome, bodyHTML)
+}
+
+func writeHTML(c *PageController, html []byte) {
 	c.Ctx.Output.Header("Content-Type", "text/html; charset=utf-8")
 	c.Ctx.Output.SetStatus(http.StatusOK)
 	if c.Ctx.Input.Method() == http.MethodHead {

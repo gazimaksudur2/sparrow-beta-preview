@@ -22,6 +22,7 @@ func (c *HealthController) Get() {
 	}
 	if app != nil {
 		payload["cdn_base_url"] = app.BaseURL
+		payload["travel_api_url"] = app.TravelAPIURL
 	}
 	c.Data["json"] = payload
 	c.Ctx.Output.SetStatus(http.StatusOK)
