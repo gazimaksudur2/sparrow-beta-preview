@@ -6,8 +6,10 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"math"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -123,24 +125,34 @@ type Listing struct {
 
 // ListingGeoInfo is per-item geo from category details.
 type ListingGeoInfo struct {
-	City    string `json:"City"`
-	Country string `json:"Country"`
-	Display string `json:"Display"`
-	Lat     string `json:"Lat"`
-	Lng     string `json:"Lng"`
+	City       string        `json:"City"`
+	Country    string        `json:"Country"`
+	Display    string        `json:"Display"`
+	Lat        string        `json:"Lat"`
+	Lng        string        `json:"Lng"`
+	Categories []GeoCategory `json:"Categories"`
+}
+
+// GeoCategory is one breadcrumb level (country, state, region, city, neighborhood...)
+// on a listing's GeoInfo.
+type GeoCategory struct {
+	Name string `json:"Name"`
+	Slug string `json:"Slug"`
+	Type string `json:"Type"`
 }
 
 // ListingProperty is the nested Property object on category items.
 type ListingProperty struct {
-	PropertyName   string      `json:"PropertyName"`
-	PropertySlug   string      `json:"PropertySlug"`
-	PropertyType   string      `json:"PropertyType"`
-	FeatureImage   string      `json:"FeatureImage"`
-	Price          interface{} `json:"Price"`
-	CachePrice     interface{} `json:"CachePrice"`
-	ReviewScore    interface{} `json:"ReviewScore"`
-	TopAmenities   []string    `json:"TopAmenities"`
-	Counts         ListingCounts `json:"Counts"`
+	PropertyName string        `json:"PropertyName"`
+	PropertySlug string        `json:"PropertySlug"`
+	PropertyType string        `json:"PropertyType"`
+	FeatureImage string        `json:"FeatureImage"`
+	Price        interface{}   `json:"Price"`
+	CachePrice   interface{}   `json:"CachePrice"`
+	ReviewScore  interface{}   `json:"ReviewScore"`
+	StarRating   interface{}   `json:"StarRating"`
+	TopAmenities []string      `json:"TopAmenities"`
+	Counts       ListingCounts `json:"Counts"`
 }
 
 // ListingCounts holds bedroom/bathroom/review counts.
@@ -221,7 +233,7 @@ func (l Listing) DisplayID() string {
 	return "item"
 }
 
-// DisplayPrice formats a from-price label when possible.
+// DisplayPrice formats a from-price label when possible (e.g. "From $1,234").
 func (l Listing) DisplayPrice() string {
 	for _, v := range []interface{}{
 		l.PriceFrom,
@@ -242,25 +254,44 @@ func (l Listing) DisplayPrice() string {
 				return "From " + t
 			}
 		case float64:
-			cur := l.Currency
-			if cur == "" || cur == "USD" {
-				cur = "$"
-			}
-			return fmt.Sprintf("From %s%.0f", cur, t)
+			return "From " + l.currencySymbol() + groupThousands(int64(math.Round(t)))
 		case json.Number:
 			f, err := t.Float64()
 			if err == nil {
-				return fmt.Sprintf("From $%.0f", f)
+				return "From $" + groupThousands(int64(math.Round(f)))
 			}
 		case int:
-			cur := l.Currency
-			if cur == "" || cur == "USD" {
-				cur = "$"
-			}
-			return fmt.Sprintf("From %s%d", cur, t)
+			return "From " + l.currencySymbol() + groupThousands(int64(t))
 		}
 	}
 	return ""
+}
+
+func (l Listing) currencySymbol() string {
+	if l.Currency == "" || l.Currency == "USD" {
+		return "$"
+	}
+	return l.Currency
+}
+
+// groupThousands renders n with comma separators (1234567 -> "1,234,567").
+func groupThousands(n int64) string {
+	neg := n < 0
+	if neg {
+		n = -n
+	}
+	digits := strconv.FormatInt(n, 10)
+	var b strings.Builder
+	if neg {
+		b.WriteByte('-')
+	}
+	for i, r := range digits {
+		if i > 0 && (len(digits)-i)%3 == 0 {
+			b.WriteByte(',')
+		}
+		b.WriteRune(r)
+	}
+	return b.String()
 }
 
 // DisplayType returns property type text.
@@ -299,6 +330,172 @@ func (l Listing) DisplayAmenities() []string {
 		return l.Property.TopAmenities
 	}
 	return l.Amenities
+}
+
+// DisplayStars returns the property star rating rounded to 0-5 (0 = unrated).
+func (l Listing) DisplayStars() int {
+	f, ok := toFloat(l.Property.StarRating)
+	if !ok || f <= 0 {
+		return 0
+	}
+	n := int(math.Round(f))
+	if n > 5 {
+		n = 5
+	}
+	return n
+}
+
+// DisplayReviewScore returns the guest review score and whether one exists.
+func (l Listing) DisplayReviewScore() (float64, bool) {
+	for _, v := range []interface{}{l.Property.ReviewScore, l.ReviewScore, l.Rating} {
+		if f, ok := toFloat(v); ok && f > 0 {
+			return f, true
+		}
+	}
+	return 0, false
+}
+
+// DisplayReviewCount returns the number of guest reviews (0 when unknown).
+func (l Listing) DisplayReviewCount() int {
+	if l.Property.Counts.Reviews > 0 {
+		return l.Property.Counts.Reviews
+	}
+	if f, ok := toFloat(l.ReviewCount); ok && f > 0 {
+		return int(f)
+	}
+	return 0
+}
+
+func toFloat(v interface{}) (float64, bool) {
+	switch t := v.(type) {
+	case float64:
+		return t, true
+	case int:
+		return float64(t), true
+	case json.Number:
+		f, err := t.Float64()
+		return f, err == nil
+	case string:
+		f, err := strconv.ParseFloat(strings.TrimSpace(t), 64)
+		return f, err == nil
+	}
+	return 0, false
+}
+
+// DisplayBreadcrumb returns up to two location levels, parent first, for the
+// "State > City" / "City > Neighborhood" line on a tile. Country and region
+// levels are skipped; when the categories carry no city, GeoInfo.City is used
+// as the parent of a neighborhood. Falls back to the single DisplayLocation
+// string when there are no categories.
+func (l Listing) DisplayBreadcrumb() []string {
+	type crumb struct{ name, typ string }
+	var crumbs []crumb
+	for _, c := range l.GeoInfo.Categories {
+		name := strings.TrimSpace(c.Name)
+		typ := strings.ToLower(strings.TrimSpace(c.Type))
+		if name == "" || typ == "country" || typ == "region" {
+			continue
+		}
+		crumbs = append(crumbs, crumb{name, typ})
+	}
+	if len(crumbs) == 0 {
+		if loc := l.DisplayLocation(); loc != "" {
+			return []string{loc}
+		}
+		return nil
+	}
+
+	if city := strings.TrimSpace(l.GeoInfo.City); city != "" {
+		hasCity := false
+		for _, c := range crumbs {
+			if c.typ == "city" || c.typ == "locality" || strings.EqualFold(c.name, city) {
+				hasCity = true
+				break
+			}
+		}
+		if !hasCity {
+			last := len(crumbs) - 1
+			if crumbs[last].typ == "state" {
+				crumbs = append(crumbs, crumb{city, "city"})
+			} else {
+				crumbs = append(crumbs[:last], crumb{city, "city"}, crumbs[last])
+			}
+		}
+	}
+
+	var names []string
+	for _, c := range crumbs {
+		if n := len(names); n > 0 && strings.EqualFold(names[n-1], c.name) {
+			continue
+		}
+		names = append(names, c.name)
+	}
+	if len(names) > 2 {
+		names = names[len(names)-2:]
+	}
+	return names
+}
+
+// PartnerBrand identifies the booking partner behind a listing.
+// Key is "booking", "expedia", "vrbo", "other" or "" (unknown).
+type PartnerBrand struct {
+	Key  string
+	Name string
+}
+
+// DisplayPartner derives the partner brand from the partner/listing URL host.
+// The API exposes no partner name, so the host is the source of truth; the
+// "BC-" ID prefix (Booking.com feed) is only a fallback when no URL host exists.
+func (l Listing) DisplayPartner() PartnerBrand {
+	for _, raw := range []string{l.Partner.URL, l.Partner.CacheURL, l.URL, l.Link} {
+		u, err := url.Parse(strings.TrimSpace(raw))
+		if err != nil {
+			continue
+		}
+		host := strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.")
+		if host == "" {
+			continue
+		}
+		return brandFromHost(host)
+	}
+	if strings.HasPrefix(strings.ToUpper(strings.TrimSpace(l.ID)), "BC-") {
+		return PartnerBrand{Key: "booking", Name: "Booking.com"}
+	}
+	return PartnerBrand{}
+}
+
+func brandFromHost(host string) PartnerBrand {
+	labels := strings.Split(host, ".")
+	has := func(label string) bool {
+		for _, p := range labels {
+			if p == label {
+				return true
+			}
+		}
+		return false
+	}
+	switch {
+	case host == "booking.com" || strings.HasSuffix(host, ".booking.com"):
+		return PartnerBrand{Key: "booking", Name: "Booking.com"}
+	case host == "vrbo.com" || strings.HasSuffix(host, ".vrbo.com"):
+		return PartnerBrand{Key: "vrbo", Name: "Vrbo"}
+	case has("expedia"):
+		return PartnerBrand{Key: "expedia", Name: "Expedia"}
+	}
+	name := labels[0]
+	if n := len(labels); n >= 2 {
+		name = labels[n-2]
+		switch name {
+		case "co", "com", "org", "net", "ac":
+			if n >= 3 {
+				name = labels[n-3]
+			}
+		}
+	}
+	if name == "" {
+		return PartnerBrand{}
+	}
+	return PartnerBrand{Key: "other", Name: strings.ToUpper(name[:1]) + name[1:]}
 }
 
 // ColonizeSlug replaces '/' with ':' for category detail paths.

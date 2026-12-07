@@ -73,3 +73,151 @@ func TestBuildPageJSONOverridesBody(t *testing.T) {
 		t.Fatalf("head lost: %s", out)
 	}
 }
+
+func fullListing() travel.Listing {
+	return travel.Listing{
+		ID: "BC-9967917",
+		Property: travel.ListingProperty{
+			PropertyName: "Shoreline Towers 2086",
+			FeatureImage: "shoreline-towers-2086-us-destin-bc-9967917-0.jpg",
+			Price:        1353.88,
+			PropertyType: "House",
+			ReviewScore:  10,
+			StarRating:   3,
+			TopAmenities: []string{"Private Beach", "Oceanfront", "Pool"},
+			Counts:       travel.ListingCounts{Reviews: 9},
+		},
+		Partner: travel.ListingPartner{URL: "https://www.booking.com/hotel/us/shoreline-towers-2086-destin.html"},
+		GeoInfo: travel.ListingGeoInfo{
+			City: "Destin",
+			Categories: []travel.GeoCategory{
+				{Name: "USA", Type: "country"},
+				{Name: "Florida", Type: "state"},
+				{Name: "Fort Walton Beach - Destin", Type: "region"},
+				{Name: "Holiday Isle", Type: "neighborhood"},
+			},
+		},
+	}
+}
+
+func TestRenderCardsReferenceLayout(t *testing.T) {
+	out := renderCards([]travel.Listing{fullListing()})
+
+	if n := strings.Count(out, `class="pres__star"`); n != 3 {
+		t.Errorf("stars = %d, want 3", n)
+	}
+	for _, want := range []string{
+		`pres__divider`,
+		`>10.0</span>`,
+		`(9 Reviews)`,
+		`>House</span>`,
+		`From $1,354`,
+		`> Check Dates </a>`,
+		`partner-logo partner-logo--booking`,
+		`Booking<span class="partner-logo__tld">.com</span>`,
+		`M458.4 64.3`, // outline heart shared with the placeholder tiles
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "View Availability") {
+		t.Error("old CTA text still present")
+	}
+
+	// Reference order inside the details block: rating row, title, amenities, location, footer.
+	order := []string{"pres__rating-review", "property-title", "pres__amenities", "property-breadcrumb", "cta-btn-all"}
+	prev := -1
+	for _, marker := range order {
+		idx := strings.Index(out, marker)
+		if idx < 0 || idx < prev {
+			t.Fatalf("%q out of order (idx %d, prev %d)", marker, idx, prev)
+		}
+		prev = idx
+	}
+
+	// Breadcrumb: parent first, neighborhood last, country/region omitted.
+	if !(strings.Index(out, ">Destin<") < strings.Index(out, ">Holiday Isle<")) {
+		t.Error("breadcrumb order wrong")
+	}
+	if strings.Contains(out, "Fort Walton") || strings.Contains(out, ">USA<") {
+		t.Error("region/country leaked into breadcrumb")
+	}
+	if strings.Count(out, "<div") != strings.Count(out, "</div>") {
+		t.Errorf("unbalanced divs: %d open, %d close", strings.Count(out, "<div"), strings.Count(out, "</div>"))
+	}
+}
+
+func TestRenderCardsNewWithoutReviews(t *testing.T) {
+	l := fullListing()
+	l.Property.ReviewScore = 0
+	l.Property.Counts.Reviews = 0
+	l.Property.StarRating = nil
+	out := renderCards([]travel.Listing{l})
+
+	if !strings.Contains(out, `>New</span>`) || !strings.Contains(out, "no-review") {
+		t.Errorf("expected New badge: %s", out)
+	}
+	if strings.Contains(out, "pres__stars") || strings.Contains(out, "pres__divider") {
+		t.Error("star row/divider should be omitted for unrated listings")
+	}
+	if strings.Contains(out, "number-of-review") {
+		t.Error("review count should be omitted")
+	}
+}
+
+func TestRenderCardsSingularReview(t *testing.T) {
+	l := fullListing()
+	l.Property.Counts.Reviews = 1
+	if out := renderCards([]travel.Listing{l}); !strings.Contains(out, "(1 Review)") {
+		t.Errorf("want singular label: %s", out)
+	}
+}
+
+func TestRenderCardsPartnerVariants(t *testing.T) {
+	l := fullListing()
+	l.Partner.URL = "https://www.vrbo.com/1"
+	if out := renderCards([]travel.Listing{l}); !strings.Contains(out, "partner-logo--vrbo") {
+		t.Errorf("vrbo wordmark missing: %s", out)
+	}
+
+	// Unknown partner: no logo, CTA still rendered.
+	l.ID = "ZZ-1"
+	l.Partner = travel.ListingPartner{}
+	out := renderCards([]travel.Listing{l})
+	if strings.Contains(out, "partner-logo") {
+		t.Errorf("unexpected wordmark: %s", out)
+	}
+	if !strings.Contains(out, `<div class="pres-column"></div>`) || !strings.Contains(out, "Check Dates") {
+		t.Errorf("empty partner column / CTA missing: %s", out)
+	}
+}
+
+func TestRenderCardsEscapesTitle(t *testing.T) {
+	l := fullListing()
+	l.Property.PropertyName = `<script>alert(1)</script> "Villa"`
+	out := renderCards([]travel.Listing{l})
+	if strings.Contains(out, "<script>") {
+		t.Fatalf("title not escaped: %s", out)
+	}
+}
+
+// The new card markup must survive the real injector's div-depth scan and
+// leave the surrounding template intact.
+func TestInjectRendersNewCards(t *testing.T) {
+	body := `<div class="pres__tiles-container" id="blk"><div class="tiles-wrapper"><div class="pres__row-container"><div class="old">OLD</div></div></div></div><p id="after">AFTER</p>`
+	cards := renderCards([]travel.Listing{fullListing(), fullListing()})
+	out, ok := injectCards(body, "blk", cards)
+	if !ok {
+		t.Fatal("inject failed")
+	}
+	if strings.Contains(out, "OLD") {
+		t.Error("placeholder not replaced")
+	}
+	if strings.Count(out, "js-property-tile") != 2 {
+		t.Errorf("want 2 cards, out: %s", out)
+	}
+	if !strings.HasSuffix(out, `</div></div></div><p id="after">AFTER</p>`) {
+		t.Errorf("surrounding markup damaged: %s", out[len(out)-120:])
+	}
+}

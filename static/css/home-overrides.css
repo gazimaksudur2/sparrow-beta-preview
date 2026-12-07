@@ -32,18 +32,17 @@
   flex-direction: column;
   height: 100%;
   background: #fff;
-  border: 1px solid #e8e8e8;
-  border-radius: 10px;
+  border: 1px solid #eceef1;
+  border-radius: 12px;
   overflow: hidden;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  box-shadow: 0 2px 8px rgba(16, 24, 40, 0.08);
 }
 
 .pres__tiles-container .image-section {
   position: relative;
   overflow: hidden;
-  border-radius: 10px 10px 0 0;
+  border-radius: 12px 12px 0 0;
   background: #f3f4f6;
-  min-height: 180px;
 }
 
 .pres__tiles-container .pres__images {
@@ -55,7 +54,8 @@
 .pres__tiles-container .pres__images_img.featured-image {
   display: block;
   width: 100%;
-  height: 180px;
+  height: auto;
+  aspect-ratio: 16 / 10;
   object-fit: cover;
 }
 
@@ -116,25 +116,49 @@
   right: 10px;
   z-index: 3;
   display: flex;
+  flex-direction: row-reverse; /* heart stays right-most; eco leaf (if present) sits left of it */
   gap: 6px;
 }
 
 .pres__tiles-container .tiles-btn.fav-icon {
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   border-radius: 999px;
-  background: #fff;
+  background: rgba(0, 0, 0, 0.32);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
   cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.pres__tiles-container .tiles-btn.fav-icon:hover {
+  background: rgba(0, 0, 0, 0.5);
 }
 
 .pres__tiles-container .tiles-btn.fav-icon svg {
-  width: 16px;
-  height: 16px;
-  color: #111;
+  width: 15px;
+  height: 15px;
+  color: #fff;
+}
+
+/* Eco-friendly leaf chip (present on some static placeholder tiles). */
+.pres__tiles-container .tiles-icon.eco-thumb-banner {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: rgba(5, 150, 105, 0.9);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pres__tiles-container .tiles-icon.eco-thumb-banner img {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
 }
 
 /* Price badge — bottom-left on image */
@@ -146,15 +170,15 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 10px;
-  background: #fff;
-  border-radius: 8px;
+  padding: 5px 10px;
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 6px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
   line-height: 1.2;
 }
 
 .pres__tiles-container .listing-price .price-info {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   color: #111;
   white-space: nowrap;
@@ -199,8 +223,8 @@
 .pres__tiles-container .pres__details {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px 12px 14px;
+  gap: 6px;
+  padding: 14px 14px 16px;
   flex: 1;
 }
 
@@ -233,6 +257,42 @@
   display: block;
 }
 
+/* Property star rating + divider (only when the listing has StarRating). */
+.pres__tiles-container .pres__stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  color: #f5b50a;
+}
+
+.pres__tiles-container .pres__stars .pres__star {
+  display: block;
+  width: 11px;
+  height: 11px;
+}
+
+.pres__tiles-container .pres__divider {
+  width: 1px;
+  height: 18px;
+  background: #d0d5dd;
+  margin: 0 2px;
+}
+
+/* Navy thumbs-up badge used by hydrated tiles (inline SVG). */
+.pres__tiles-container .pres__like.sp-like {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background: #102a43;
+  color: #fff;
+}
+
+.pres__tiles-container .pres__like.sp-like svg {
+  width: 11px;
+  height: 11px;
+  display: block;
+}
+
 .pres__tiles-container .review-general {
   font-size: 13px;
   font-weight: 700;
@@ -255,11 +315,14 @@
 
 .pres__tiles-container .property-title.pres__title {
   display: block;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   color: #101828;
   line-height: 1.3;
   text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Amenities as bullet-separated inline row */
@@ -281,8 +344,9 @@
 }
 
 .pres__tiles-container .pres__amenities li:not(:last-child)::after {
-  content: " • ";
+  content: "•";
   color: #98a2b3;
+  margin: 0 7px;
 }
 
 /* Breadcrumb with > separators */
@@ -304,9 +368,9 @@
 }
 
 .pres__tiles-container .property-breadcrumb li:not(:last-child)::after {
-  content: " > ";
+  content: ">";
   color: #98a2b3;
-  margin: 0 2px;
+  margin: 0 6px;
 }
 
 .pres__tiles-container .property-breadcrumb a {
@@ -333,6 +397,7 @@
 }
 
 .pres__tiles-container .cta-btn-all .pres__responsive-image {
+  text-decoration: none;
   display: inline-flex;
   align-items: center;
   justify-content: flex-start;
@@ -340,17 +405,18 @@
 }
 
 .pres__tiles-container .pres__price a {
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 34px;
-  padding: 8px 14px;
-  border-radius: 8px;
+  min-height: 36px;
+  padding: 8px 22px;
+  border-radius: 999px;
   background: #1fa6a6;
   color: #fff !important;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
   text-decoration: none !important;
   white-space: nowrap;
@@ -360,15 +426,58 @@
   background: #188f8f;
 }
 
+/* Partner text wordmarks (the API gives no logo asset; swap for <img> later if
+   static logos are supplied). */
+.pres__tiles-container .partner-logo {
+  display: inline-flex;
+  align-items: center;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  white-space: nowrap;
+  color: #344054;
+}
+
+.pres__tiles-container .partner-logo--booking {
+  color: #003580;
+}
+
+.pres__tiles-container .partner-logo--booking .partner-logo__tld {
+  color: #006ce4;
+}
+
+.pres__tiles-container .partner-logo--expedia {
+  gap: 6px;
+  font-weight: 500;
+  letter-spacing: 0;
+  font-size: 16px;
+  color: #1a1a1a;
+}
+
+.pres__tiles-container .partner-logo--expedia::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background: #fbcc33;
+}
+
+.pres__tiles-container .partner-logo--vrbo {
+  font-family: "Brush Script MT", "Segoe Script", "Snell Roundhand", "Lucida Handwriting", cursive;
+  font-style: italic;
+  font-weight: 700;
+  font-size: 24px;
+  letter-spacing: 0;
+  color: #245abc;
+}
+
 /* Mobile: 360px-575px, one tile per row. */
 @media (max-width: 575px) {
   .pres__tiles-container .tile-container {
     flex-basis: 100% !important;
     width: 100% !important;
-  }
-
-  .pres__tiles-container .pres__images_img.featured-image {
-    height: 180px;
   }
 }
 
@@ -378,10 +487,6 @@
     flex-basis: calc((100% - 16px) / 2) !important;
     width: calc((100% - 16px) / 2) !important;
   }
-
-  .pres__tiles-container .pres__images_img.featured-image {
-    height: 160px;
-  }
 }
 
 /* Laptop: 1024px-1444px, three tiles per row. */
@@ -389,10 +494,6 @@
   .pres__tiles-container .tile-container {
     flex-basis: calc((100% - 32px) / 3) !important;
     width: calc((100% - 32px) / 3) !important;
-  }
-
-  .pres__tiles-container .pres__images_img.featured-image {
-    height: 180px;
   }
 }
 

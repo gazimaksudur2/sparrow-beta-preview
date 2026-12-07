@@ -146,6 +146,14 @@ func BuildPageJSON(cdnHome []byte, bodyHTML string) ([]byte, error) {
 	return json.Marshal(raw)
 }
 
+// Inline icons. The heart is the outline ("regular") glyph already used by the
+// static placeholder tiles so hydrated and placeholder cards match.
+const (
+	heartSVG = `<svg aria-hidden="true" viewBox="0 0 512 512" width="16" height="16" xmlns="http://www.w3.org/2000/svg"><path d="M458.4 64.3C400.6 15.7 311.3 23 256 79.3 200.7 23 111.4 15.6 53.6 64.3-21.6 127.6-10.6 230.8 43 285.5l175.4 178.7c10 10.2 23.4 15.9 37.6 15.9 14.3 0 27.6-5.6 37.6-15.8L469 285.6c53.5-54.7 64.7-157.9-10.6-221.3zm-23.6 187.5L259.4 430.5c-2.4 2.4-4.4 2.4-6.8 0L77.2 251.8c-36.5-37.2-43.9-107.6 7.3-150.7 38.9-32.7 98.9-27.8 136.5 10.5l35 35.7 35-35.7c37.8-38.5 97.8-43.2 136.5-10.6 51.1 43.1 43.5 113.9 7.3 150.8z" fill="currentColor"></path></svg>`
+	starSVG  = `<svg class="pres__star" aria-hidden="true" viewBox="0 0 24 24" width="11" height="11" xmlns="http://www.w3.org/2000/svg"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" fill="currentColor"></path></svg>`
+	thumbSVG = `<svg aria-hidden="true" viewBox="0 0 24 24" width="10" height="10" xmlns="http://www.w3.org/2000/svg"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z" fill="currentColor"></path></svg>`
+)
+
 func renderCards(listings []travel.Listing) string {
 	var b strings.Builder
 	for i, item := range listings {
@@ -167,7 +175,11 @@ func renderCards(listings []travel.Listing) string {
 		b.WriteString(strconv.Itoa(i))
 		b.WriteString(`"><div class="property-tiles sp-property-card" id="js-`)
 		b.WriteString(domID)
-		b.WriteString(`-border"><div class="tiles-icons absolute"><div class="tiles-btn fav-icon" title="Bookmark"><svg aria-hidden="true" viewBox="0 0 512 512" width="16" height="16" xmlns="http://www.w3.org/2000/svg"><path d="M458.4 64.3C400.6 15.7 311.3 23 256 79.3 200.7 23 111.4 15.6 53.6 64.3-21.6 127.6-10.6 230.8 43 285.5l175.4 178.7c10 10.2 23.4 15.9 37.6 15.9 14.3 0 27.6-5.6 37.6-15.8L469 285.6c53.5-54.7 64.7-157.9-10.6-221.3z" fill="currentColor"></path></svg></div></div>`)
+		b.WriteString(`-border"><div class="tiles-icons absolute"><div class="tiles-btn fav-icon" title="Bookmark">`)
+		b.WriteString(heartSVG)
+		b.WriteString(`</div></div>`)
+
+		// Image section: photo, price badge (bottom-left), dots (bottom-center).
 		b.WriteString(`<div class="image-section relative"><a class="pres__images js-tiles-redirect" href="`)
 		b.WriteString(link)
 		b.WriteString(`" rel="nofollow" target="_blank" title="`)
@@ -186,7 +198,11 @@ func renderCards(listings []travel.Listing) string {
 			b.WriteString(price)
 			b.WriteString(`</span></span>`)
 		}
-		b.WriteString(`</a></div><div class="pres__details js-tiles-redirect"><div class="pres__info info-area text-dark d-flex a-center">`)
+		b.WriteString(`</a></div>`)
+
+		// Details: [stars | thumb score (n Reviews)] ... type / title / amenities / location / partner + CTA.
+		b.WriteString(`<div class="pres__details js-tiles-redirect"><div class="pres__info info-area text-dark d-flex a-center">`)
+		writeReviews(&b, item)
 		if ptype != "" {
 			b.WriteString(`<span class="property-type color-dark-light pres__font-11 ellipsis">`)
 			b.WriteString(ptype)
@@ -199,11 +215,6 @@ func renderCards(listings []travel.Listing) string {
 		b.WriteString(`">`)
 		b.WriteString(title)
 		b.WriteString(`</a>`)
-		if loc := html.EscapeString(item.DisplayLocation()); loc != "" {
-			b.WriteString(`<div class="property-info text-dark property-breadcrumb"><ul class="ellipsis color-dark"><li><span class="line-ellipsis">`)
-			b.WriteString(loc)
-			b.WriteString(`</span></li></ul></div>`)
-		}
 		if ams := item.DisplayAmenities(); len(ams) > 0 {
 			b.WriteString(`<ul class="ellipsis color-dark pres__amenities">`)
 			for _, a := range ams {
@@ -213,11 +224,92 @@ func renderCards(listings []travel.Listing) string {
 			}
 			b.WriteString(`</ul>`)
 		}
-		b.WriteString(`<div class="cta-btn-all d-flex tiles-gap a-center"><div class="pres-column"></div><div class="pres__price"><a class="js-tiles-redirect" href="`)
+		if crumbs := item.DisplayBreadcrumb(); len(crumbs) > 0 {
+			b.WriteString(`<div class="property-info text-dark property-breadcrumb"><ul class="ellipsis color-dark">`)
+			for _, c := range crumbs {
+				b.WriteString(`<li><span class="line-ellipsis">`)
+				b.WriteString(html.EscapeString(c))
+				b.WriteString(`</span></li>`)
+			}
+			b.WriteString(`</ul></div>`)
+		}
+		b.WriteString(`<div class="cta-btn-all d-flex tiles-gap a-center">`)
+		writePartner(&b, item, link)
+		b.WriteString(`<div class="pres__price"><a class="js-tiles-redirect" href="`)
 		b.WriteString(link)
-		b.WriteString(`" rel="nofollow" target="_blank"> View Availability </a></div></div></div></div></div>`)
+		b.WriteString(`" rel="nofollow" target="_blank"> Check Dates </a></div></div></div></div></div>`)
 	}
 	return b.String()
+}
+
+// writeReviews renders the star row and the guest score. Listings without
+// reviews show "New", matching the static placeholder tiles.
+func writeReviews(b *strings.Builder, item travel.Listing) {
+	b.WriteString(`<div class="reviews pres__reviews pres__rating-review">`)
+	if n := item.DisplayStars(); n > 0 {
+		b.WriteString(`<span class="pres__stars" role="img" aria-label="`)
+		b.WriteString(strconv.Itoa(n))
+		b.WriteString(` star property">`)
+		for i := 0; i < n; i++ {
+			b.WriteString(starSVG)
+		}
+		b.WriteString(`</span><span class="pres__divider" aria-hidden="true"></span>`)
+	}
+
+	score, hasScore := item.DisplayReviewScore()
+	reviews := item.DisplayReviewCount()
+	likeState := "has-review"
+	if !hasScore && reviews == 0 {
+		likeState = "no-review"
+	}
+	b.WriteString(`<div class="pres__like sp-like `)
+	b.WriteString(likeState)
+	b.WriteString(`">`)
+	b.WriteString(thumbSVG)
+	b.WriteString(`</div>`)
+
+	switch {
+	case hasScore && reviews > 0:
+		b.WriteString(`<span class="text-bold review-general">` + strconv.FormatFloat(score, 'f', 1, 64) + `</span>`)
+		b.WriteString(`<span class="number-of-review">` + reviewCountLabel(reviews) + `</span>`)
+	case reviews > 0:
+		b.WriteString(`<span class="number-of-review">` + reviewCountLabel(reviews) + `</span>`)
+	default:
+		b.WriteString(`<span class="text-bold review-general">New</span>`)
+	}
+	b.WriteString(`</div>`)
+}
+
+func reviewCountLabel(n int) string {
+	if n == 1 {
+		return "(1 Review)"
+	}
+	return "(" + strconv.Itoa(n) + " Reviews)"
+}
+
+// writePartner renders the partner brand as a text wordmark (styled per brand
+// in home-overrides.css). Unknown partners leave the column empty so the CTA
+// stays right-aligned.
+func writePartner(b *strings.Builder, item travel.Listing, link string) {
+	p := item.DisplayPartner()
+	if p.Key == "" {
+		b.WriteString(`<div class="pres-column"></div>`)
+		return
+	}
+	name := html.EscapeString(p.Name)
+	b.WriteString(`<div class="pres-column"><a class="overflow-hidden no-underline pres__responsive-image" href="`)
+	b.WriteString(link)
+	b.WriteString(`" rel="nofollow" target="_blank" title="`)
+	b.WriteString(name)
+	b.WriteString(`"><span class="partner-logo partner-logo--`)
+	b.WriteString(p.Key)
+	b.WriteString(`">`)
+	if p.Key == "booking" {
+		b.WriteString(`Booking<span class="partner-logo__tld">.com</span>`)
+	} else {
+		b.WriteString(name)
+	}
+	b.WriteString(`</span></a></div>`)
 }
 
 // RepoRoot finds the working directory that contains templates/home/body.html.
