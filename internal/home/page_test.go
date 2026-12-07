@@ -115,7 +115,12 @@ func TestRenderCardsReferenceLayout(t *testing.T) {
 		`> Check Dates </a>`,
 		`partner-logo partner-logo--booking`,
 		`Booking<span class="partner-logo__tld">.com</span>`,
-		`M458.4 64.3`, // outline heart shared with the placeholder tiles
+		`class="tiles-btn fav-icon" data-id="BC-9967917"`,
+		`aria-pressed="false"`,
+		`data-wishlist-heart`,
+		`class="slide-arrow slide-prev"`,
+		`class="slide-arrow slider-next"`,
+		`data-slide-index="4"`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in:\n%s", want, out)

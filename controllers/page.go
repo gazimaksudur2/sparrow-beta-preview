@@ -96,8 +96,10 @@ func (c *PageController) Get() {
 	}
 
 	var extraCSS []string
+	var extraJS []string
 	if pageSlug == items.HomeSlug {
-		extraCSS = append(extraCSS, "/static/css/home-overrides.css")
+		extraCSS = append(extraCSS, "/static/css/home-overrides.css?v=4")
+		extraJS = append(extraJS, "/static/js/home-interactions.js?v=2")
 		homePage, err := prepareHomePage(ctx, app, pageBody)
 		if err != nil {
 			c.Ctx.Output.SetStatus(http.StatusInternalServerError)
@@ -107,7 +109,7 @@ func (c *PageController) Get() {
 		pageBody = homePage
 	}
 
-	html, err := render.Compose(headerBody, pageBody, footerBody, extraCSS...)
+	html, err := render.ComposeWithAssets(headerBody, pageBody, footerBody, extraCSS, extraJS)
 	if err != nil {
 		c.Ctx.Output.SetStatus(http.StatusInternalServerError)
 		c.Ctx.Output.Body([]byte(fmt.Sprintf("render error: %v", err)))

@@ -140,6 +140,11 @@ var pageTmpl = template.Must(template.New("page").Parse(`<!DOCTYPE html>
 // Compose builds a full HTML document from raw header, page, and footer JSON bodies.
 // extraCSS are optional local stylesheet hrefs appended after CDN CSS (e.g. home overrides).
 func Compose(headerJSON, pageJSON, footerJSON []byte, extraCSS ...string) ([]byte, error) {
+	return ComposeWithAssets(headerJSON, pageJSON, footerJSON, extraCSS, nil)
+}
+
+// ComposeWithAssets also appends local stylesheet and script URLs after CDN assets.
+func ComposeWithAssets(headerJSON, pageJSON, footerJSON []byte, extraCSS, extraJS []string) ([]byte, error) {
 	var header HeaderFragment
 	if err := json.Unmarshal(headerJSON, &header); err != nil {
 		return nil, fmt.Errorf("parse header fragment: %w", err)
@@ -195,6 +200,11 @@ func Compose(headerJSON, pageJSON, footerJSON []byte, extraCSS ...string) ([]byt
 		}
 	}
 	for _, src := range []string{header.JSFile, deref(page.Head.JSFile)} {
+		if src != "" {
+			doc.JSFiles = append(doc.JSFiles, src)
+		}
+	}
+	for _, src := range extraJS {
 		if src != "" {
 			doc.JSFiles = append(doc.JSFiles, src)
 		}

@@ -28,9 +28,10 @@
 
 .pres__tiles-container .property-tiles.sp-property-card {
   position: relative;
+  box-sizing: border-box;
+  width: 100%;
   display: flex;
   flex-direction: column;
-  height: 100%;
   background: #fff;
   border: 1px solid #eceef1;
   border-radius: 12px;
@@ -40,65 +41,117 @@
 
 .pres__tiles-container .image-section {
   position: relative;
+  width: 100%;
+  aspect-ratio: 5 / 3;
+  flex: 0 0 auto;
+  min-height: 0;
   overflow: hidden;
   border-radius: 12px 12px 0 0;
   background: #f3f4f6;
 }
 
+/* Anchor and photo fill the responsive image frame. */
 .pres__tiles-container .pres__images {
   display: block;
-  position: relative;
+  position: absolute;
+  inset: 0;
   line-height: 0;
 }
 
 .pres__tiles-container .pres__images_img.featured-image {
   display: block;
   width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 10;
+  height: 100%;
   object-fit: cover;
 }
 
-/* Keep carousel arrows small overlays (default SVG was exploding layout). */
+.pres__tiles-container .carousel-loader {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(16, 24, 40, 0.16);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+}
+
+.pres__tiles-container .image-section.is-loading .carousel-loader {
+  opacity: 1;
+  visibility: visible;
+}
+
+.pres__tiles-container .carousel-loader::after {
+  content: "";
+  width: 20px;
+  height: 20px;
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: carousel-spin 0.7s linear infinite;
+}
+
+@keyframes carousel-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Keep carousel arrows as compact overlays with larger click targets. */
 .pres__tiles-container .slide-arrow {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
   z-index: 4;
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   margin: 0;
   padding: 0;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.92);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
-  display: none;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  color: #111;
   cursor: pointer;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.15s ease, visibility 0.15s ease;
+  border: 0;
+  pointer-events: auto;
 }
 
-.pres__tiles-container .tile-container:hover .slide-arrow {
-  display: inline-flex;
-}
-
-/* No additional slide content means there is nothing to navigate. */
-/* .pres__tiles-container .tile-container:has(.slides:empty) .slide-arrow {
-  display: none !important;
-} */
-
-/* Hide the control that would move beyond either end of the carousel. */
-.pres__tiles-container .tile-container:has(.pres__indicators .point.current:first-child) .slide-prev,
-.pres__tiles-container .tile-container:has(.pres__indicators .point.current:last-child) .slider-next {
+.pres__tiles-container .slide-arrow[hidden] {
   display: none !important;
 }
 
 .pres__tiles-container .slide-arrow svg.icon,
 .pres__tiles-container .slide-arrow svg {
-  width: 12px;
-  height: 12px;
+  width: 22px;
+  height: 22px;
   display: block;
   fill: #111;
+}
+
+@media (hover: hover) and (min-width: 1024px) {
+  .pres__tiles-container .image-section .slide-arrow:not([hidden]) {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .pres__tiles-container .image-section:hover .slide-arrow:not([hidden]),
+  .pres__tiles-container .image-section:focus-within .slide-arrow:not([hidden]) {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+}
+
+.pres__tiles-container .slide-prev svg {
+  transform: rotate(180deg);
 }
 
 .pres__tiles-container .slide-prev {
@@ -124,7 +177,7 @@
   width: 30px;
   height: 30px;
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.32);
+  background: rgba(0, 0, 0, 0.4) !important;
   -webkit-backdrop-filter: blur(2px);
   backdrop-filter: blur(2px);
   display: inline-flex;
@@ -132,16 +185,58 @@
   justify-content: center;
   cursor: pointer;
   transition: background 0.15s ease;
+  border: 0;
+  padding: 0;
 }
 
 .pres__tiles-container .tiles-btn.fav-icon:hover {
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(0, 0, 0, 0.55) !important;
+}
+
+.pres__tiles-container .tiles-btn.fav-icon:focus-visible,
+.pres__tiles-container .slide-arrow:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
 }
 
 .pres__tiles-container .tiles-btn.fav-icon svg {
   width: 15px;
   height: 15px;
-  color: #fff;
+  display: block;
+  color: #fff !important;
+  fill: none !important;
+}
+
+.pres__tiles-container .tiles-btn.fav-icon svg path {
+  fill: none !important;
+  stroke: currentColor !important;
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+}
+
+.pres__tiles-container .tiles-btn.fav-icon.is-favorite svg,
+.pres__tiles-container .tiles-btn.fav-icon.is-favorite svg path {
+  color: #ef4444 !important;
+  fill: #ef4444 !important;
+}
+
+.pres__tiles-container .tiles-btn.fav-icon.is-favorite svg path {
+  stroke: #ef4444 !important;
+}
+
+.pres__tiles-container .tiles-btn.fav-icon.wishlist-pop {
+  animation: wishlist-pop 280ms ease-out;
+}
+
+@keyframes wishlist-pop {
+  0%, 100% { transform: scale(1); }
+  45% { transform: scale(1.24); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pres__tiles-container .tiles-btn.fav-icon.wishlist-pop {
+    animation: none;
+  }
 }
 
 /* Eco-friendly leaf chip (present on some static placeholder tiles). */
@@ -223,9 +318,9 @@
 .pres__tiles-container .pres__details {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 14px 14px 16px;
-  flex: 1;
+  gap: 4px;
+  padding: 12px 14px;
+  flex: 0 0 auto;
 }
 
 .pres__tiles-container .pres__info {
@@ -237,7 +332,9 @@
 }
 
 .pres__tiles-container .pres__reviews {
-  display: inline-flex;
+  display: inline-flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
   align-items: center;
   gap: 6px;
   min-width: 0;
@@ -259,16 +356,26 @@
 
 /* Property star rating + divider (only when the listing has StarRating). */
 .pres__tiles-container .pres__stars {
-  display: inline-flex;
+  display: inline-flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
   align-items: center;
   gap: 1px;
-  color: #f5b50a;
+  flex: 0 0 auto;
+  color: #f5b50a !important;
 }
 
 .pres__tiles-container .pres__stars .pres__star {
-  display: block;
+  display: inline-block !important;
+  flex: 0 0 auto;
   width: 11px;
   height: 11px;
+  color: #f5b50a !important;
+  fill: #f5b50a !important;
+}
+
+.pres__tiles-container .pres__stars .pres__star path {
+  fill: #f5b50a !important;
 }
 
 .pres__tiles-container .pres__divider {
@@ -278,19 +385,25 @@
   margin: 0 2px;
 }
 
-/* Navy thumbs-up badge used by hydrated tiles (inline SVG). */
+/* Black thumbs-up icon used by hydrated tiles (inline SVG). */
 .pres__tiles-container .pres__like.sp-like {
   width: 20px;
   height: 20px;
   border-radius: 5px;
-  background: #102a43;
-  color: #fff;
+  background: transparent;
+  color: #000;
 }
 
 .pres__tiles-container .pres__like.sp-like svg {
   width: 11px;
   height: 11px;
   display: block;
+  color: #000 !important;
+  fill: #000 !important;
+}
+
+.pres__tiles-container .pres__like.sp-like svg path {
+  fill: #000 !important;
 }
 
 .pres__tiles-container .review-general {
@@ -384,8 +497,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-top: auto;
-  padding-top: 4px;
+  padding-top: 0;
 }
 
 .pres__tiles-container .cta-btn-all .p-logo{

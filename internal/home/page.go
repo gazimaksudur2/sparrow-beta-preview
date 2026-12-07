@@ -146,12 +146,12 @@ func BuildPageJSON(cdnHome []byte, bodyHTML string) ([]byte, error) {
 	return json.Marshal(raw)
 }
 
-// Inline icons. The heart is the outline ("regular") glyph already used by the
-// static placeholder tiles so hydrated and placeholder cards match.
+// Inline icons shared by hydrated property cards.
 const (
-	heartSVG = `<svg aria-hidden="true" viewBox="0 0 512 512" width="16" height="16" xmlns="http://www.w3.org/2000/svg"><path d="M458.4 64.3C400.6 15.7 311.3 23 256 79.3 200.7 23 111.4 15.6 53.6 64.3-21.6 127.6-10.6 230.8 43 285.5l175.4 178.7c10 10.2 23.4 15.9 37.6 15.9 14.3 0 27.6-5.6 37.6-15.8L469 285.6c53.5-54.7 64.7-157.9-10.6-221.3zm-23.6 187.5L259.4 430.5c-2.4 2.4-4.4 2.4-6.8 0L77.2 251.8c-36.5-37.2-43.9-107.6 7.3-150.7 38.9-32.7 98.9-27.8 136.5 10.5l35 35.7 35-35.7c37.8-38.5 97.8-43.2 136.5-10.6 51.1 43.1 43.5 113.9 7.3 150.8z" fill="currentColor"></path></svg>`
-	starSVG  = `<svg class="pres__star" aria-hidden="true" viewBox="0 0 24 24" width="11" height="11" xmlns="http://www.w3.org/2000/svg"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" fill="currentColor"></path></svg>`
-	thumbSVG = `<svg aria-hidden="true" viewBox="0 0 24 24" width="10" height="10" xmlns="http://www.w3.org/2000/svg"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z" fill="currentColor"></path></svg>`
+	heartSVG     = `<svg aria-hidden="true" class="wishlist-heart" data-wishlist-heart viewBox="0 0 24 24" width="16" height="16" xmlns="http://www.w3.org/2000/svg"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" fill="currentColor"></path></svg>`
+	starSVG      = `<svg class="pres__star" aria-hidden="true" viewBox="0 0 24 24" width="11" height="11" xmlns="http://www.w3.org/2000/svg"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" fill="currentColor"></path></svg>`
+	thumbSVG     = `<svg aria-hidden="true" viewBox="0 0 24 24" width="10" height="10" xmlns="http://www.w3.org/2000/svg"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z" fill="currentColor"></path></svg>`
+	nextArrowSVG = `<svg aria-hidden="true" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M8.59 16.59 13.17 12 8.59 7.41 10 6l6 6-6 6z" fill="currentColor"></path></svg>`
 )
 
 func renderCards(listings []travel.Listing) string {
@@ -175,11 +175,13 @@ func renderCards(listings []travel.Listing) string {
 		b.WriteString(strconv.Itoa(i))
 		b.WriteString(`"><div class="property-tiles sp-property-card" id="js-`)
 		b.WriteString(domID)
-		b.WriteString(`-border"><div class="tiles-icons absolute"><div class="tiles-btn fav-icon" title="Bookmark">`)
+		b.WriteString(`-border"><div class="tiles-icons absolute"><button class="tiles-btn fav-icon" data-id="`)
+		b.WriteString(id)
+		b.WriteString(`" type="button" aria-label="Add to wishlist" aria-pressed="false" title="Add to wishlist">`)
 		b.WriteString(heartSVG)
-		b.WriteString(`</div></div>`)
+		b.WriteString(`</button></div>`)
 
-		// Image section: photo, price badge (bottom-left), dots (bottom-center).
+		// Image section: photo, carousel controls, price badge, and dots.
 		b.WriteString(`<div class="image-section relative"><a class="pres__images js-tiles-redirect" href="`)
 		b.WriteString(link)
 		b.WriteString(`" rel="nofollow" target="_blank" title="`)
@@ -192,13 +194,31 @@ func renderCards(listings []travel.Listing) string {
 			b.WriteString(img)
 			b.WriteString(`"/>`)
 		}
-		b.WriteString(`<span class="common-tile indicators pres__indicators desktop-only"><span class="current point"></span><span class="point"></span><span class="point"></span></span>`)
+		b.WriteString(`<span class="common-tile indicators pres__indicators" aria-hidden="true">`)
+		for slide := 0; slide < 5; slide++ {
+			class := "point"
+			if slide == 0 {
+				class += " current"
+			}
+			b.WriteString(`<span class="`)
+			b.WriteString(class)
+			b.WriteString(`" data-slide-index="`)
+			b.WriteString(strconv.Itoa(slide))
+			b.WriteString(`"></span>`)
+		}
+		b.WriteString(`</span>`)
 		if price != "" {
 			b.WriteString(`<span class="listing-price absolute text-center color-dark"><span class="price-info js-price-value">`)
 			b.WriteString(price)
 			b.WriteString(`</span></span>`)
 		}
-		b.WriteString(`</a></div>`)
+		b.WriteString(`</a><span class="carousel-loader" aria-hidden="true"></span>`)
+		b.WriteString(`<button class="slide-arrow slide-prev" type="button" aria-label="Previous image">`)
+		b.WriteString(nextArrowSVG)
+		b.WriteString(`</button><button class="slide-arrow slider-next" type="button" aria-label="Next image">`)
+		b.WriteString(nextArrowSVG)
+		b.WriteString(`</button>`)
+		b.WriteString(`</div>`)
 
 		// Details: [stars | thumb score (n Reviews)] ... type / title / amenities / location / partner + CTA.
 		b.WriteString(`<div class="pres__details js-tiles-redirect"><div class="pres__info info-area text-dark d-flex a-center">`)
