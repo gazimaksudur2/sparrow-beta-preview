@@ -64,9 +64,9 @@ type blockResult struct {
 
 // HydrateBody fetches TravelAPI listings for each tiles_component and injects cards.
 // On per-block failure or empty listings, that block's placeholder HTML is left unchanged.
-func HydrateBody(ctx context.Context, body string, components []TilesComponent, client *travel.Client) string {
+func HydrateBody(ctx context.Context, body string, components []TilesComponent, client *travel.Client) (string, error) {
 	if client == nil || len(components) == 0 {
-		return body
+		return body, nil
 	}
 
 	log.Printf("[home-hydrate] start blocks=%d", len(components))
@@ -112,12 +112,20 @@ func HydrateBody(ctx context.Context, body string, components []TilesComponent, 
 	out := body
 	hydrated := 0
 	skipped := 0
+	var icons *iconAssets
 	for res := range results {
 		if res.Err != nil || len(res.Listings) == 0 {
 			skipped++
 			continue
 		}
-		cards := renderCards(res.Listings)
+		if icons == nil {
+			loaded, err := loadIconAssets()
+			if err != nil {
+				return "", err
+			}
+			icons = &loaded
+		}
+		cards := renderCards(res.Listings, *icons)
 		replaced, ok := injectCards(out, res.ID, cards)
 		if ok {
 			out = replaced
@@ -129,7 +137,7 @@ func HydrateBody(ctx context.Context, body string, components []TilesComponent, 
 		}
 	}
 	log.Printf("[home-hydrate] done hydrated=%d skipped=%d", hydrated, skipped)
-	return out
+	return out, nil
 }
 
 // BuildPageJSON rebuilds a page fragment JSON with overridden body content and original head.
@@ -146,15 +154,42 @@ func BuildPageJSON(cdnHome []byte, bodyHTML string) ([]byte, error) {
 	return json.Marshal(raw)
 }
 
-// Inline icons shared by hydrated property cards.
-const (
-	heartSVG     = `<svg aria-hidden="true" class="wishlist-heart" data-wishlist-heart viewBox="0 0 24 24" width="16" height="16" xmlns="http://www.w3.org/2000/svg"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" fill="currentColor"></path></svg>`
-	starSVG      = `<svg class="pres__star" aria-hidden="true" viewBox="0 0 24 24" width="11" height="11" xmlns="http://www.w3.org/2000/svg"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" fill="currentColor"></path></svg>`
-	thumbSVG     = `<svg aria-hidden="true" viewBox="0 0 24 24" width="10" height="10" xmlns="http://www.w3.org/2000/svg"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z" fill="currentColor"></path></svg>`
-	nextArrowSVG = `<svg aria-hidden="true" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M8.59 16.59 13.17 12 8.59 7.41 10 6l6 6-6 6z" fill="currentColor"></path></svg>`
-)
+type iconAssets struct {
+	heart     string
+	nextArrow string
+	star      string
+	thumb     string
+}
 
-func renderCards(listings []travel.Listing) string {
+func loadIconAssets() (iconAssets, error) {
+	root, err := RepoRoot()
+	if err != nil {
+		return iconAssets{}, fmt.Errorf("find repository root for property icons: %w", err)
+	}
+
+	icons := iconAssets{}
+	files := []struct {
+		name string
+		dest *string
+	}{
+		{name: "heartSVG.svg", dest: &icons.heart},
+		{name: "nextArrowSVG.svg", dest: &icons.nextArrow},
+		{name: "starSVG.svg", dest: &icons.star},
+		{name: "thumbSVG.svg", dest: &icons.thumb},
+	}
+	for _, file := range files {
+		path := filepath.Join(root, "static", "img", file.name)
+		content, err := os.ReadFile(path)
+		if err != nil {
+			return iconAssets{}, fmt.Errorf("read property icon %q: %w", path, err)
+		}
+		*file.dest = string(content)
+	}
+
+	return icons, nil
+}
+
+func renderCards(listings []travel.Listing, icons iconAssets) string {
 	var b strings.Builder
 	for i, item := range listings {
 		id := html.EscapeString(item.DisplayID())
@@ -178,7 +213,7 @@ func renderCards(listings []travel.Listing) string {
 		b.WriteString(`-border"><div class="tiles-icons absolute"><button class="tiles-btn fav-icon" data-id="`)
 		b.WriteString(id)
 		b.WriteString(`" type="button" aria-label="Add to wishlist" aria-pressed="false" title="Add to wishlist">`)
-		b.WriteString(heartSVG)
+		b.WriteString(icons.heart)
 		b.WriteString(`</button></div>`)
 
 		// Image section: photo, carousel controls, price badge, and dots.
@@ -214,15 +249,15 @@ func renderCards(listings []travel.Listing) string {
 		}
 		b.WriteString(`</a><span class="carousel-loader" aria-hidden="true"></span>`)
 		b.WriteString(`<button class="slide-arrow slide-prev" type="button" aria-label="Previous image">`)
-		b.WriteString(nextArrowSVG)
+		b.WriteString(icons.nextArrow)
 		b.WriteString(`</button><button class="slide-arrow slider-next" type="button" aria-label="Next image">`)
-		b.WriteString(nextArrowSVG)
+		b.WriteString(icons.nextArrow)
 		b.WriteString(`</button>`)
 		b.WriteString(`</div>`)
 
 		// Details: [stars | thumb score (n Reviews)] ... type / title / amenities / location / partner + CTA.
 		b.WriteString(`<div class="pres__details js-tiles-redirect"><div class="pres__info info-area text-dark d-flex a-center">`)
-		writeReviews(&b, item)
+		writeReviews(&b, item, icons)
 		if ptype != "" {
 			b.WriteString(`<span class="property-type color-dark-light pres__font-11 ellipsis">`)
 			b.WriteString(ptype)
@@ -264,14 +299,14 @@ func renderCards(listings []travel.Listing) string {
 
 // writeReviews renders the star row and the guest score. Listings without
 // reviews show "New", matching the static placeholder tiles.
-func writeReviews(b *strings.Builder, item travel.Listing) {
+func writeReviews(b *strings.Builder, item travel.Listing, icons iconAssets) {
 	b.WriteString(`<div class="reviews pres__reviews pres__rating-review">`)
 	if n := item.DisplayStars(); n > 0 {
 		b.WriteString(`<span class="pres__stars" role="img" aria-label="`)
 		b.WriteString(strconv.Itoa(n))
 		b.WriteString(` star property">`)
 		for i := 0; i < n; i++ {
-			b.WriteString(starSVG)
+			b.WriteString(icons.star)
 		}
 		b.WriteString(`</span><span class="pres__divider" aria-hidden="true"></span>`)
 	}
@@ -285,7 +320,7 @@ func writeReviews(b *strings.Builder, item travel.Listing) {
 	b.WriteString(`<div class="pres__like sp-like `)
 	b.WriteString(likeState)
 	b.WriteString(`">`)
-	b.WriteString(thumbSVG)
+	b.WriteString(icons.thumb)
 	b.WriteString(`</div>`)
 
 	switch {

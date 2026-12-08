@@ -438,6 +438,10 @@
   white-space: nowrap;
 }
 
+.property-title.pres__title {
+  text-align: start !important;
+}
+
 /* Amenities as bullet-separated inline row */
 .pres__tiles-container .pres__amenities {
   display: flex;

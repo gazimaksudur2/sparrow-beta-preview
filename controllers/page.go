@@ -98,7 +98,7 @@ func (c *PageController) Get() {
 	var extraCSS []string
 	var extraJS []string
 	if pageSlug == items.HomeSlug {
-		extraCSS = append(extraCSS, "/static/css/home-overrides.css?v=4")
+		extraCSS = append(extraCSS, "/static/css/home-overrides.css?v=5")
 		extraJS = append(extraJS, "/static/js/home-interactions.js?v=2")
 		homePage, err := prepareHomePage(ctx, app, pageBody)
 		if err != nil {
@@ -131,7 +131,10 @@ func prepareHomePage(ctx context.Context, app *services.App, cdnHome []byte) ([]
 	if err != nil {
 		return nil, err
 	}
-	bodyHTML = home.HydrateBody(ctx, bodyHTML, parsed.TilesComponent, app.Travel)
+	bodyHTML, err = home.HydrateBody(ctx, bodyHTML, parsed.TilesComponent, app.Travel)
+	if err != nil {
+		return nil, err
+	}
 	return home.BuildPageJSON(cdnHome, bodyHTML)
 }
 

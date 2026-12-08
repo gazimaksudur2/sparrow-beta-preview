@@ -7,6 +7,15 @@ import (
 	"sparrowPresto/internal/travel"
 )
 
+func renderTestCards(t *testing.T, listings []travel.Listing) string {
+	t.Helper()
+	icons, err := loadIconAssets()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return renderCards(listings, icons)
+}
+
 func TestInjectCards(t *testing.T) {
 	body := `
 <div class="pres__tiles-container" id="id2lqh">
@@ -31,7 +40,7 @@ func TestInjectCards(t *testing.T) {
 }
 
 func TestRenderCardsIncludesTitle(t *testing.T) {
-	html := renderCards([]travel.Listing{{
+	html := renderTestCards(t, []travel.Listing{{
 		ID: "HA-1",
 		Property: travel.ListingProperty{
 			PropertyName: "Downtown Flagstaff Bungalow",
@@ -57,6 +66,23 @@ func TestRenderCardsIncludesTitle(t *testing.T) {
 	}
 	if !strings.Contains(html, "Hot Tub") {
 		t.Fatalf("missing amenity: %s", html)
+	}
+}
+
+func TestRenderCardsUsesStaticSVGAssets(t *testing.T) {
+	icons, err := loadIconAssets()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	out := renderCards([]travel.Listing{fullListing()}, icons)
+	for _, icon := range []string{icons.heart, icons.star, icons.thumb} {
+		if !strings.Contains(out, icon) {
+			t.Errorf("rendered card is missing static SVG asset %q", icon)
+		}
+	}
+	if count := strings.Count(out, icons.nextArrow); count != 2 {
+		t.Errorf("next arrow occurrences = %d, want 2", count)
 	}
 }
 
@@ -101,7 +127,7 @@ func fullListing() travel.Listing {
 }
 
 func TestRenderCardsReferenceLayout(t *testing.T) {
-	out := renderCards([]travel.Listing{fullListing()})
+	out := renderTestCards(t, []travel.Listing{fullListing()})
 
 	if n := strings.Count(out, `class="pres__star"`); n != 3 {
 		t.Errorf("stars = %d, want 3", n)
@@ -158,7 +184,7 @@ func TestRenderCardsNewWithoutReviews(t *testing.T) {
 	l.Property.ReviewScore = 0
 	l.Property.Counts.Reviews = 0
 	l.Property.StarRating = nil
-	out := renderCards([]travel.Listing{l})
+	out := renderTestCards(t, []travel.Listing{l})
 
 	if !strings.Contains(out, `>New</span>`) || !strings.Contains(out, "no-review") {
 		t.Errorf("expected New badge: %s", out)
@@ -174,7 +200,7 @@ func TestRenderCardsNewWithoutReviews(t *testing.T) {
 func TestRenderCardsSingularReview(t *testing.T) {
 	l := fullListing()
 	l.Property.Counts.Reviews = 1
-	if out := renderCards([]travel.Listing{l}); !strings.Contains(out, "(1 Review)") {
+	if out := renderTestCards(t, []travel.Listing{l}); !strings.Contains(out, "(1 Review)") {
 		t.Errorf("want singular label: %s", out)
 	}
 }
@@ -182,14 +208,14 @@ func TestRenderCardsSingularReview(t *testing.T) {
 func TestRenderCardsPartnerVariants(t *testing.T) {
 	l := fullListing()
 	l.Partner.URL = "https://www.vrbo.com/1"
-	if out := renderCards([]travel.Listing{l}); !strings.Contains(out, "partner-logo--vrbo") {
+	if out := renderTestCards(t, []travel.Listing{l}); !strings.Contains(out, "partner-logo--vrbo") {
 		t.Errorf("vrbo wordmark missing: %s", out)
 	}
 
 	// Unknown partner: no logo, CTA still rendered.
 	l.ID = "ZZ-1"
 	l.Partner = travel.ListingPartner{}
-	out := renderCards([]travel.Listing{l})
+	out := renderTestCards(t, []travel.Listing{l})
 	if strings.Contains(out, "partner-logo") {
 		t.Errorf("unexpected wordmark: %s", out)
 	}
@@ -201,7 +227,7 @@ func TestRenderCardsPartnerVariants(t *testing.T) {
 func TestRenderCardsEscapesTitle(t *testing.T) {
 	l := fullListing()
 	l.Property.PropertyName = `<script>alert(1)</script> "Villa"`
-	out := renderCards([]travel.Listing{l})
+	out := renderTestCards(t, []travel.Listing{l})
 	if strings.Contains(out, "<script>") {
 		t.Fatalf("title not escaped: %s", out)
 	}
@@ -211,7 +237,7 @@ func TestRenderCardsEscapesTitle(t *testing.T) {
 // leave the surrounding template intact.
 func TestInjectRendersNewCards(t *testing.T) {
 	body := `<div class="pres__tiles-container" id="blk"><div class="tiles-wrapper"><div class="pres__row-container"><div class="old">OLD</div></div></div></div><p id="after">AFTER</p>`
-	cards := renderCards([]travel.Listing{fullListing(), fullListing()})
+	cards := renderTestCards(t, []travel.Listing{fullListing(), fullListing()})
 	out, ok := injectCards(body, "blk", cards)
 	if !ok {
 		t.Fatal("inject failed")
