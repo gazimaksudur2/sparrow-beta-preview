@@ -123,15 +123,7 @@ func prepareHomePage(ctx context.Context, app *services.App, cdnHome []byte) ([]
 	if err != nil {
 		return nil, err
 	}
-	root, err := home.RepoRoot()
-	if err != nil {
-		return nil, err
-	}
-	bodyHTML, err := home.LoadStaticBody(root)
-	if err != nil {
-		return nil, err
-	}
-	bodyHTML, err = home.HydrateBody(ctx, bodyHTML, parsed.TilesComponent, app.Travel)
+	bodyHTML, err := home.HydrateBody(ctx, parsed.Body.Content, parsed.TilesComponent, app.Travel)
 	if err != nil {
 		return nil, err
 	}

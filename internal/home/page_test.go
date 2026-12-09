@@ -1,6 +1,8 @@
 package home
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -13,7 +15,19 @@ func renderTestCards(t *testing.T, listings []travel.Listing) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return renderCards(listings, icons)
+	tilesTemplate, err := loadTilesTemplate()
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := renderCards(tilesTemplate, TilesComponent{
+		Keyword:            "Flagstaff, Arizona",
+		TilesBlockID:       "block-test",
+		TilesComponentType: "property",
+	}, listings, icons)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
 }
 
 func TestInjectCards(t *testing.T) {
@@ -36,6 +50,55 @@ func TestInjectCards(t *testing.T) {
 	}
 	if !strings.Contains(out, `<div class="pres__row-container"><div class="new-card">NEW</div></div>`) {
 		t.Fatalf("unexpected output: %s", out)
+	}
+}
+
+func TestClearPropertyTilesRemovesUpstreamContentAndKeepsPlaceholder(t *testing.T) {
+	body := `<section><div class="pres__tiles-container" id="block-test"><div class="pres__row-container"><div class="old-card">UPSTREAM TILE</div></div></div><p>Keep this</p></section>`
+	out, components := clearPropertyTiles(body, []TilesComponent{
+		{TilesBlockID: "block-test", TilesComponentType: "property"},
+		{TilesBlockID: "other", TilesComponentType: "editorial"},
+	})
+	if len(components) != 1 || components[0].TilesBlockID != "block-test" {
+		t.Fatalf("property components = %#v, want only block-test", components)
+	}
+	if strings.Contains(out, "UPSTREAM TILE") {
+		t.Fatalf("upstream tile content remains: %s", out)
+	}
+	if !strings.Contains(out, `<div class="pres__row-container"></div>`) {
+		t.Fatalf("empty row placeholder missing: %s", out)
+	}
+	if !strings.Contains(out, `<p>Keep this</p>`) {
+		t.Fatalf("surrounding upstream content was removed: %s", out)
+	}
+}
+
+func TestClearPropertyTilesFromHomeResponse(t *testing.T) {
+	root, err := RepoRoot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(filepath.Join(root, "api", "home.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	page, err := ParseCDN(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	body, components := clearPropertyTiles(page.Body.Content, page.TilesComponent)
+	if len(components) == 0 {
+		t.Fatal("home response has no property tiles components")
+	}
+	if strings.Contains(body, "js-property-tile") {
+		t.Fatal("upstream property tile markup remains")
+	}
+	for _, component := range components {
+		blockStart := strings.Index(body, `id="`+component.TilesBlockID+`"`)
+		if blockStart < 0 || !strings.Contains(body[blockStart:], `<div class="pres__row-container"></div>`) {
+			t.Errorf("empty row placeholder missing for block %q", component.TilesBlockID)
+		}
 	}
 }
 
@@ -67,6 +130,9 @@ func TestRenderCardsIncludesTitle(t *testing.T) {
 	if !strings.Contains(html, "Hot Tub") {
 		t.Fatalf("missing amenity: %s", html)
 	}
+	if !strings.Contains(html, `data-tiles-block-id="block-test" data-location="Flagstaff, Arizona"`) {
+		t.Fatalf("component metadata missing from template output: %s", html)
+	}
 }
 
 func TestRenderCardsUsesStaticSVGAssets(t *testing.T) {
@@ -75,7 +141,7 @@ func TestRenderCardsUsesStaticSVGAssets(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	out := renderCards([]travel.Listing{fullListing()}, icons)
+	out := renderTestCards(t, []travel.Listing{fullListing()})
 	for _, icon := range []string{icons.heart, icons.star, icons.thumb} {
 		if !strings.Contains(out, icon) {
 			t.Errorf("rendered card is missing static SVG asset %q", icon)
@@ -87,7 +153,7 @@ func TestRenderCardsUsesStaticSVGAssets(t *testing.T) {
 }
 
 func TestBuildPageJSONOverridesBody(t *testing.T) {
-	cdn := []byte(`{"head":{"title":"Home"},"body":{"content":"OLD"},"tiles_component":[]}`)
+	cdn := []byte(`{"head":{"title":"Home"},"body":{"content":"OLD"},"tiles_component":[{"tiles_block_id":"block-test","keyword":"Flagstaff"}]}`)
 	out, err := BuildPageJSON(cdn, "STATIC")
 	if err != nil {
 		t.Fatal(err)
@@ -97,6 +163,9 @@ func TestBuildPageJSONOverridesBody(t *testing.T) {
 	}
 	if !strings.Contains(string(out), `"title":"Home"`) {
 		t.Fatalf("head lost: %s", out)
+	}
+	if !strings.Contains(string(out), `"tiles_block_id":"block-test"`) || !strings.Contains(string(out), `"keyword":"Flagstaff"`) {
+		t.Fatalf("tiles component metadata lost: %s", out)
 	}
 }
 
@@ -230,6 +299,15 @@ func TestRenderCardsEscapesTitle(t *testing.T) {
 	out := renderTestCards(t, []travel.Listing{l})
 	if strings.Contains(out, "<script>") {
 		t.Fatalf("title not escaped: %s", out)
+	}
+}
+
+func TestRenderCardsRejectsUnsafeURLScheme(t *testing.T) {
+	l := fullListing()
+	l.Partner.URL = "javascript:alert(1)"
+	out := renderTestCards(t, []travel.Listing{l})
+	if strings.Contains(out, `href="javascript:`) {
+		t.Fatalf("unsafe URL scheme was rendered: %s", out)
 	}
 }
 

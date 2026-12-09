@@ -2,8 +2,9 @@
 
 Beego v2 application that dynamically resolves page routes to CDN JSON
 fragments, concurrently fetches header/page/footer, caches the top 3 recent
-responses (5-minute TTL), and composes full HTML pages. Home `/` uses a local
-static body template hydrated from TravelAPI based on `tiles_component`.
+responses (5-minute TTL), and composes full HTML pages. Home `/` uses the
+upstream body markup, replaces property tiles from `tiles_component`, and
+renders TravelAPI listings through a local Go template.
 
 ## Layout
 
@@ -14,7 +15,7 @@ controllers/
 routers/
 services/
 internal/                 # cache, cdn, items, render, travel, home
-templates/home/body.html  # static home body (placeholder / editable)
+templates/home/property_tiles.tpl
 static/
 images/
 ```
@@ -38,17 +39,17 @@ TravelAPI calls always send `Accept: application/json`, `Origin`, and `X-Api-Key
 Server stdout includes prefixed traces (API key values are never logged):
 
 - `[travelapi]` — upstream request start/ok/error with op, URL, status, bytes, elapsed; location slug + category listing counts
-- `[home-hydrate]` — per `tiles_block_id` start/ok/empty/error and inject summary for `/`
+- `[home-hydrate]` — per `tiles_block_id` start/ok/empty/error and render summary for `/`
 - `[get-activities]` — inbound `/api/v1/get-activities/:location` auth failures and success/error with elapsed
 
 ## Dynamic SSR routing
 
 | Request path | Behavior |
 |--------------|----------|
-| `/` | CDN header + **static** `templates/home/body.html` + CDN footer; hydrate `#tiles_block_id` via TravelAPI using full `tiles_component.keyword` values. Loads `/static/css/home-overrides.css`. |
+| `/` | CDN header + upstream home body (property tile content is cleared and re-rendered from `templates/home/property_tiles.tpl` using each block's `tiles_component` metadata) + CDN footer. Loads `/static/css/home-overrides.css`. |
 | other paths | basename → CDN `{slug}.json` as before |
 
-If TravelAPI fails or returns no listings for a block, that block keeps its static placeholder tiles.
+If TravelAPI fails or returns no listings for a block, its stable `tiles_block_id` container remains empty; upstream tile content is not returned.
 
 ## JSON API
 

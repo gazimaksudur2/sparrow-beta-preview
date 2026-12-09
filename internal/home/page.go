@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"html"
+	"html/template"
 	"log"
 	"os"
 	"path/filepath"
@@ -22,7 +22,7 @@ type PageJSON struct {
 	TilesComponent []TilesComponent `json:"tiles_component"`
 }
 
-// Body holds CDN body content (unused when static body is loaded).
+// Body holds the upstream page HTML.
 type Body struct {
 	Content string `json:"content"`
 }
@@ -46,37 +46,32 @@ func ParseCDN(raw []byte) (*PageJSON, error) {
 	return &page, nil
 }
 
-// LoadStaticBody reads templates/home/body.html from disk.
-func LoadStaticBody(repoRoot string) (string, error) {
-	path := filepath.Join(repoRoot, "templates", "home", "body.html")
-	b, err := os.ReadFile(path)
-	if err != nil {
-		return "", fmt.Errorf("read static home body: %w", err)
-	}
-	return string(b), nil
-}
-
 type blockResult struct {
-	ID       string
-	Listings []travel.Listing
-	Err      error
+	Component TilesComponent
+	Listings  []travel.Listing
+	Err       error
 }
 
-// HydrateBody fetches TravelAPI listings for each tiles_component and injects cards.
-// On per-block failure or empty listings, that block's placeholder HTML is left unchanged.
+// HydrateBody clears upstream property tiles, then renders TravelAPI listings into their blocks.
 func HydrateBody(ctx context.Context, body string, components []TilesComponent, client *travel.Client) (string, error) {
-	if client == nil || len(components) == 0 {
-		return body, nil
+	out, propertyComponents := clearPropertyTiles(body, components)
+	if len(propertyComponents) == 0 {
+		return out, nil
+	}
+	if client == nil {
+		return "", fmt.Errorf("home TravelAPI client is nil")
 	}
 
-	log.Printf("[home-hydrate] start blocks=%d", len(components))
-	results := make(chan blockResult, len(components))
+	tilesTemplate, err := loadTilesTemplate()
+	if err != nil {
+		return "", err
+	}
+
+	log.Printf("[home-hydrate] start blocks=%d", len(propertyComponents))
+	results := make(chan blockResult, len(propertyComponents))
 	var wg sync.WaitGroup
-	for _, comp := range components {
+	for _, comp := range propertyComponents {
 		comp := comp
-		if strings.TrimSpace(comp.TilesBlockID) == "" {
-			continue
-		}
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
@@ -88,20 +83,20 @@ func HydrateBody(ctx context.Context, body string, components []TilesComponent, 
 			log.Printf("[home-hydrate] block start id=%q keyword=%q", comp.TilesBlockID, keyword)
 			cat, err := client.GetActivities(ctx, keyword)
 			if err != nil {
-				log.Printf("[home-hydrate] block error id=%q keyword=%q err=%v (keeping placeholders)", comp.TilesBlockID, keyword, err)
-				results <- blockResult{ID: comp.TilesBlockID, Err: err}
+				log.Printf("[home-hydrate] block error id=%q keyword=%q err=%v (leaving empty placeholder)", comp.TilesBlockID, keyword, err)
+				results <- blockResult{Component: comp, Err: err}
 				return
 			}
 			raw := cat.Result.Listings()
 			listings := client.FilterListingsWithReachableImages(ctx, raw, limit)
 			if len(listings) == 0 {
-				log.Printf("[home-hydrate] block empty id=%q keyword=%q result_count=%d candidates=%d (keeping placeholders)",
+				log.Printf("[home-hydrate] block empty id=%q keyword=%q result_count=%d candidates=%d (leaving empty placeholder)",
 					comp.TilesBlockID, keyword, cat.Result.Count, len(raw))
 			} else {
 				log.Printf("[home-hydrate] block ok id=%q keyword=%q candidates=%d listings=%d",
 					comp.TilesBlockID, keyword, len(raw), len(listings))
 			}
-			results <- blockResult{ID: comp.TilesBlockID, Listings: listings}
+			results <- blockResult{Component: comp, Listings: listings}
 		}()
 	}
 	go func() {
@@ -109,7 +104,6 @@ func HydrateBody(ctx context.Context, body string, components []TilesComponent, 
 		close(results)
 	}()
 
-	out := body
 	hydrated := 0
 	skipped := 0
 	var icons *iconAssets
@@ -125,19 +119,44 @@ func HydrateBody(ctx context.Context, body string, components []TilesComponent, 
 			}
 			icons = &loaded
 		}
-		cards := renderCards(res.Listings, *icons)
-		replaced, ok := injectCards(out, res.ID, cards)
+		cards, err := renderCards(tilesTemplate, res.Component, res.Listings, *icons)
+		if err != nil {
+			return "", fmt.Errorf("render property tiles block %q: %w", res.Component.TilesBlockID, err)
+		}
+		replaced, ok := injectCards(out, res.Component.TilesBlockID, cards)
 		if ok {
 			out = replaced
 			hydrated++
-			log.Printf("[home-hydrate] injected id=%q cards=%d", res.ID, len(res.Listings))
+			log.Printf("[home-hydrate] rendered id=%q cards=%d", res.Component.TilesBlockID, len(res.Listings))
 		} else {
 			skipped++
-			log.Printf("[home-hydrate] inject missed id=%q (block markup not found)", res.ID)
+			log.Printf("[home-hydrate] render missed id=%q (block markup not found)", res.Component.TilesBlockID)
 		}
 	}
 	log.Printf("[home-hydrate] done hydrated=%d skipped=%d", hydrated, skipped)
 	return out, nil
+}
+
+func clearPropertyTiles(body string, components []TilesComponent) (string, []TilesComponent) {
+	propertyComponents := make([]TilesComponent, 0, len(components))
+	out := body
+	for _, comp := range components {
+		if !strings.EqualFold(strings.TrimSpace(comp.TilesComponentType), "property") {
+			continue
+		}
+		blockID := strings.TrimSpace(comp.TilesBlockID)
+		if blockID == "" {
+			continue
+		}
+		propertyComponents = append(propertyComponents, comp)
+		replaced, ok := injectCards(out, blockID, "")
+		if !ok {
+			log.Printf("[home-hydrate] placeholder missed id=%q (block markup not found)", blockID)
+			continue
+		}
+		out = replaced
+	}
+	return out, propertyComponents
 }
 
 // BuildPageJSON rebuilds a page fragment JSON with overridden body content and original head.
@@ -159,6 +178,55 @@ type iconAssets struct {
 	nextArrow string
 	star      string
 	thumb     string
+}
+
+type tileTemplateData struct {
+	Component TilesComponent
+	Listings  []tileTemplateListing
+	HeartIcon template.HTML
+	NextArrow template.HTML
+	StarIcon  template.HTML
+	ThumbIcon template.HTML
+}
+
+type tileTemplateListing struct {
+	Index            int
+	ID               string
+	DOMID            string
+	Title            string
+	Image            string
+	Price            string
+	Type             string
+	URL              string
+	Stars            []int
+	HasReviewScore   bool
+	ReviewScore      string
+	ReviewCount      int
+	ReviewCountLabel string
+	ReviewLikeState  string
+	PartnerKey       string
+	PartnerName      string
+	Amenities        []string
+	Breadcrumb       []string
+	SlideIndicators  []tileSlideIndicator
+}
+
+type tileSlideIndicator struct {
+	Index int
+	Class string
+}
+
+func loadTilesTemplate() (*template.Template, error) {
+	root, err := RepoRoot()
+	if err != nil {
+		return nil, err
+	}
+	path := filepath.Join(root, "templates", "home", "property_tiles.tpl")
+	tilesTemplate, err := template.ParseFiles(path)
+	if err != nil {
+		return nil, fmt.Errorf("parse property tiles template %q: %w", path, err)
+	}
+	return tilesTemplate, nil
 }
 
 func loadIconAssets() (iconAssets, error) {
@@ -189,150 +257,67 @@ func loadIconAssets() (iconAssets, error) {
 	return icons, nil
 }
 
-func renderCards(listings []travel.Listing, icons iconAssets) string {
-	var b strings.Builder
+func renderCards(tilesTemplate *template.Template, component TilesComponent, listings []travel.Listing, icons iconAssets) (string, error) {
+	data := tileTemplateData{
+		Component: component,
+		HeartIcon: template.HTML(icons.heart),
+		NextArrow: template.HTML(icons.nextArrow),
+		StarIcon:  template.HTML(icons.star),
+		ThumbIcon: template.HTML(icons.thumb),
+	}
 	for i, item := range listings {
-		id := html.EscapeString(item.DisplayID())
-		title := html.EscapeString(item.DisplayTitle())
-		img := html.EscapeString(item.DisplayImage())
-		price := html.EscapeString(item.DisplayPrice())
-		ptype := html.EscapeString(item.DisplayType())
-		link := html.EscapeString(item.DisplayURL())
-		domID := "dyn-" + id + "-" + strconv.Itoa(i)
-
-		b.WriteString(`<div class="pointer tile-container js-property-tile" data-counter="`)
-		b.WriteString(strconv.Itoa(i))
-		b.WriteString(`" data-id="`)
-		b.WriteString(id)
-		b.WriteString(`" data-index="`)
-		b.WriteString(strconv.Itoa(i))
-		b.WriteString(`" id="js-item-`)
-		b.WriteString(strconv.Itoa(i))
-		b.WriteString(`"><div class="property-tiles sp-property-card" id="js-`)
-		b.WriteString(domID)
-		b.WriteString(`-border"><div class="tiles-icons absolute"><button class="tiles-btn fav-icon" data-id="`)
-		b.WriteString(id)
-		b.WriteString(`" type="button" aria-label="Add to wishlist" aria-pressed="false" title="Add to wishlist">`)
-		b.WriteString(icons.heart)
-		b.WriteString(`</button></div>`)
-
-		// Image section: photo, carousel controls, price badge, and dots.
-		b.WriteString(`<div class="image-section relative"><a class="pres__images js-tiles-redirect" href="`)
-		b.WriteString(link)
-		b.WriteString(`" rel="nofollow" target="_blank" title="`)
-		b.WriteString(title)
-		b.WriteString(`">`)
-		if img != "" {
-			b.WriteString(`<img alt="`)
-			b.WriteString(title)
-			b.WriteString(`" class="pres__images_img featured-image" decoding="async" loading="lazy" src="`)
-			b.WriteString(img)
-			b.WriteString(`"/>`)
-		}
-		b.WriteString(`<span class="common-tile indicators pres__indicators" aria-hidden="true">`)
-		for slide := 0; slide < 5; slide++ {
+		indicators := make([]tileSlideIndicator, 5)
+		for slide := range indicators {
 			class := "point"
 			if slide == 0 {
 				class += " current"
 			}
-			b.WriteString(`<span class="`)
-			b.WriteString(class)
-			b.WriteString(`" data-slide-index="`)
-			b.WriteString(strconv.Itoa(slide))
-			b.WriteString(`"></span>`)
+			indicators[slide] = tileSlideIndicator{Index: slide, Class: class}
 		}
-		b.WriteString(`</span>`)
-		if price != "" {
-			b.WriteString(`<span class="listing-price absolute text-center color-dark"><span class="price-info js-price-value">`)
-			b.WriteString(price)
-			b.WriteString(`</span></span>`)
+		stars := make([]int, item.DisplayStars())
+		for star := range stars {
+			stars[star] = star
 		}
-		b.WriteString(`</a><span class="carousel-loader" aria-hidden="true"></span>`)
-		b.WriteString(`<button class="slide-arrow slide-prev" type="button" aria-label="Previous image">`)
-		b.WriteString(icons.nextArrow)
-		b.WriteString(`</button><button class="slide-arrow slider-next" type="button" aria-label="Next image">`)
-		b.WriteString(icons.nextArrow)
-		b.WriteString(`</button>`)
-		b.WriteString(`</div>`)
-
-		// Details: [stars | thumb score (n Reviews)] ... type / title / amenities / location / partner + CTA.
-		b.WriteString(`<div class="pres__details js-tiles-redirect"><div class="pres__info info-area text-dark d-flex a-center">`)
-		writeReviews(&b, item, icons)
-		if ptype != "" {
-			b.WriteString(`<span class="property-type color-dark-light pres__font-11 ellipsis">`)
-			b.WriteString(ptype)
-			b.WriteString(`</span>`)
+		score, hasScore := item.DisplayReviewScore()
+		reviewCount := item.DisplayReviewCount()
+		partner := item.DisplayPartner()
+		likeState := "has-review"
+		if !hasScore && reviewCount == 0 {
+			likeState = "no-review"
 		}
-		b.WriteString(`</div><a class="ellipsis-1-lines property-title pres__title" href="`)
-		b.WriteString(link)
-		b.WriteString(`" target="_blank" title="`)
-		b.WriteString(title)
-		b.WriteString(`">`)
-		b.WriteString(title)
-		b.WriteString(`</a>`)
-		if ams := item.DisplayAmenities(); len(ams) > 0 {
-			b.WriteString(`<ul class="ellipsis color-dark pres__amenities">`)
-			for _, a := range ams {
-				b.WriteString(`<li>`)
-				b.WriteString(html.EscapeString(a))
-				b.WriteString(`</li>`)
-			}
-			b.WriteString(`</ul>`)
+		reviewScore := ""
+		if hasScore {
+			reviewScore = strconv.FormatFloat(score, 'f', 1, 64)
 		}
-		if crumbs := item.DisplayBreadcrumb(); len(crumbs) > 0 {
-			b.WriteString(`<div class="property-info text-dark property-breadcrumb"><ul class="ellipsis color-dark">`)
-			for _, c := range crumbs {
-				b.WriteString(`<li><span class="line-ellipsis">`)
-				b.WriteString(html.EscapeString(c))
-				b.WriteString(`</span></li>`)
-			}
-			b.WriteString(`</ul></div>`)
-		}
-		b.WriteString(`<div class="cta-btn-all d-flex tiles-gap a-center">`)
-		writePartner(&b, item, link)
-		b.WriteString(`<div class="pres__price"><a class="js-tiles-redirect" href="`)
-		b.WriteString(link)
-		b.WriteString(`" rel="nofollow" target="_blank"> Check Dates </a></div></div></div></div></div>`)
-	}
-	return b.String()
-}
-
-// writeReviews renders the star row and the guest score. Listings without
-// reviews show "New", matching the static placeholder tiles.
-func writeReviews(b *strings.Builder, item travel.Listing, icons iconAssets) {
-	b.WriteString(`<div class="reviews pres__reviews pres__rating-review">`)
-	if n := item.DisplayStars(); n > 0 {
-		b.WriteString(`<span class="pres__stars" role="img" aria-label="`)
-		b.WriteString(strconv.Itoa(n))
-		b.WriteString(` star property">`)
-		for i := 0; i < n; i++ {
-			b.WriteString(icons.star)
-		}
-		b.WriteString(`</span><span class="pres__divider" aria-hidden="true"></span>`)
+		id := item.DisplayID()
+		data.Listings = append(data.Listings, tileTemplateListing{
+			Index:            i,
+			ID:               id,
+			DOMID:            "dyn-" + id + "-" + strconv.Itoa(i),
+			Title:            item.DisplayTitle(),
+			Image:            item.DisplayImage(),
+			Price:            item.DisplayPrice(),
+			Type:             item.DisplayType(),
+			URL:              item.DisplayURL(),
+			Stars:            stars,
+			HasReviewScore:   hasScore,
+			ReviewScore:      reviewScore,
+			ReviewCount:      reviewCount,
+			ReviewCountLabel: reviewCountLabel(reviewCount),
+			ReviewLikeState:  likeState,
+			PartnerKey:       partner.Key,
+			PartnerName:      partner.Name,
+			Amenities:        item.DisplayAmenities(),
+			Breadcrumb:       item.DisplayBreadcrumb(),
+			SlideIndicators:  indicators,
+		})
 	}
 
-	score, hasScore := item.DisplayReviewScore()
-	reviews := item.DisplayReviewCount()
-	likeState := "has-review"
-	if !hasScore && reviews == 0 {
-		likeState = "no-review"
+	var b strings.Builder
+	if err := tilesTemplate.ExecuteTemplate(&b, "property_tiles.tpl", data); err != nil {
+		return "", err
 	}
-	b.WriteString(`<div class="pres__like sp-like `)
-	b.WriteString(likeState)
-	b.WriteString(`">`)
-	b.WriteString(icons.thumb)
-	b.WriteString(`</div>`)
-
-	switch {
-	case hasScore && reviews > 0:
-		b.WriteString(`<span class="text-bold review-general">` + strconv.FormatFloat(score, 'f', 1, 64) + `</span>`)
-		b.WriteString(`<span class="number-of-review">` + reviewCountLabel(reviews) + `</span>`)
-	case reviews > 0:
-		b.WriteString(`<span class="number-of-review">` + reviewCountLabel(reviews) + `</span>`)
-	default:
-		b.WriteString(`<span class="text-bold review-general">New</span>`)
-	}
-	b.WriteString(`</div>`)
+	return b.String(), nil
 }
 
 func reviewCountLabel(n int) string {
@@ -342,32 +327,7 @@ func reviewCountLabel(n int) string {
 	return "(" + strconv.Itoa(n) + " Reviews)"
 }
 
-// writePartner renders the partner brand as a text wordmark (styled per brand
-// in home-overrides.css). Unknown partners leave the column empty so the CTA
-// stays right-aligned.
-func writePartner(b *strings.Builder, item travel.Listing, link string) {
-	p := item.DisplayPartner()
-	if p.Key == "" {
-		b.WriteString(`<div class="pres-column"></div>`)
-		return
-	}
-	name := html.EscapeString(p.Name)
-	b.WriteString(`<div class="pres-column"><a class="overflow-hidden no-underline pres__responsive-image" href="`)
-	b.WriteString(link)
-	b.WriteString(`" rel="nofollow" target="_blank" title="`)
-	b.WriteString(name)
-	b.WriteString(`"><span class="partner-logo partner-logo--`)
-	b.WriteString(p.Key)
-	b.WriteString(`">`)
-	if p.Key == "booking" {
-		b.WriteString(`Booking<span class="partner-logo__tld">.com</span>`)
-	} else {
-		b.WriteString(name)
-	}
-	b.WriteString(`</span></a></div>`)
-}
-
-// RepoRoot finds the working directory that contains templates/home/body.html.
+// RepoRoot finds the working directory that contains the home property template.
 func RepoRoot() (string, error) {
 	wd, err := os.Getwd()
 	if err != nil {
@@ -375,7 +335,7 @@ func RepoRoot() (string, error) {
 	}
 	dir := wd
 	for i := 0; i < 6; i++ {
-		if _, err := os.Stat(filepath.Join(dir, "templates", "home", "body.html")); err == nil {
+		if _, err := os.Stat(filepath.Join(dir, "templates", "home", "property_tiles.tpl")); err == nil {
 			return dir, nil
 		}
 		parent := filepath.Dir(dir)
@@ -384,5 +344,5 @@ func RepoRoot() (string, error) {
 		}
 		dir = parent
 	}
-	return wd, nil
+	return "", fmt.Errorf("find repository root containing templates/home/property_tiles.tpl from %q", wd)
 }
