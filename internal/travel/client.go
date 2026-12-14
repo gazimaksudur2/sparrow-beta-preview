@@ -18,11 +18,12 @@ const defaultImageServiceBase = "https://imgservice.varoom.com"
 
 // Client talks to the TravelAPI location + category endpoints.
 type Client struct {
-	httpClient *http.Client
-	baseURL    string
-	origin     string
-	apiKey     string
-	imageBase  string
+	httpClient      *http.Client
+	baseURL         string
+	categoryBaseURL string
+	origin          string
+	apiKey          string
+	imageBase       string
 }
 
 // NewClient builds a TravelAPI client.
@@ -34,6 +35,16 @@ func NewClient(baseURL, origin, apiKey string) *Client {
 		apiKey:     apiKey,
 		imageBase:  defaultImageServiceBase,
 	}
+}
+
+// SetCategoryBaseURL switches category-details calls while leaving location resolution on baseURL.
+func (c *Client) SetCategoryBaseURL(categoryBaseURL string) {
+	categoryBaseURL = strings.TrimRight(strings.TrimSpace(categoryBaseURL), "/")
+	if categoryBaseURL == "" {
+		c.categoryBaseURL = ""
+		return
+	}
+	c.categoryBaseURL = categoryBaseURL
 }
 
 // PropertyImageURL builds an imgservice URL for a FeatureImage value.
@@ -64,6 +75,7 @@ type LocationResponse struct {
 type LocationGeoInfo struct {
 	LocationSlug     string `json:"LocationSlug"`
 	Slug             string `json:"Slug"`
+	LocationID       string `json:"LocationID"`
 	Country          string `json:"Country"`
 	State            string `json:"State"`
 	FormattedAddress string `json:"FormattedAddress"`
@@ -81,11 +93,13 @@ type CategoryResponse struct {
 
 // CategoryResult holds listing results; TravelAPI returns nested Items.
 type CategoryResult struct {
-	Count      int       `json:"Count"`
-	Items      []Listing `json:"Items"`
-	Properties []Listing `json:"Properties"`
-	List       []Listing `json:"List"`
-	Activities []Listing `json:"Activities"`
+	Count      int         `json:"Count"`
+	UpdatedAt  interface{} `json:"UpdatedAt,omitempty"`
+	NextCursor int         `json:"NextCursor,omitempty"`
+	Items      []Listing   `json:"Items"`
+	Properties []Listing   `json:"Properties"`
+	List       []Listing   `json:"List"`
+	Activities []Listing   `json:"Activities"`
 }
 
 // Listing matches a Result.Items entry (Property / Partner / GeoInfo nested).
@@ -543,7 +557,11 @@ func (c *Client) CategoryDetails(ctx context.Context, locationSlug string) (*Cat
 	}
 	colonSlug := ColonizeSlug(locationSlug)
 	// Keep ':' unescaped in the path (TravelAPI expects usa:arizona, not %3A).
-	u := fmt.Sprintf("%s/category/details/%s?items=true", c.baseURL, colonSlug)
+	categoryBaseURL := c.categoryBaseURL
+	if categoryBaseURL == "" {
+		categoryBaseURL = c.baseURL
+	}
+	u := fmt.Sprintf("%s/category/details/%s?items=true", categoryBaseURL, colonSlug)
 	var out CategoryResponse
 	if err := c.getJSON(ctx, "category", u, &out); err != nil {
 		log.Printf("[travelapi] category failed slug=%q err=%v", colonSlug, err)
@@ -563,7 +581,11 @@ func (c *Client) GetActivities(ctx context.Context, location string) (*CategoryR
 		log.Printf("[travelapi] get-activities failed location=%q stage=location err=%v", location, err)
 		return nil, err
 	}
-	cat, err := c.CategoryDetails(ctx, loc.Slug)
+	categorySlug := loc.Slug
+	if c.categoryBaseURL != "" && loc.GeoInfo.LocationID != "" {
+		categorySlug = appendLocationID(categorySlug, loc.GeoInfo.LocationID)
+	}
+	cat, err := c.CategoryDetails(ctx, categorySlug)
 	if err != nil {
 		log.Printf("[travelapi] get-activities failed location=%q slug=%q stage=category err=%v", location, loc.Slug, err)
 		return nil, err
@@ -571,6 +593,17 @@ func (c *Client) GetActivities(ctx context.Context, location string) (*CategoryR
 	log.Printf("[travelapi] get-activities ok location=%q slug=%q listings=%d",
 		location, loc.Slug, len(cat.Result.Listings()))
 	return cat, nil
+}
+
+func appendLocationID(slug, locationID string) string {
+	slug = strings.TrimRight(strings.TrimSpace(slug), "/:")
+	if slug != "" && slug[strings.LastIndexAny(slug, "/:")+1:] == locationID {
+		return slug
+	}
+	if slug == "" {
+		return locationID
+	}
+	return slug + "/" + locationID
 }
 
 func (c *Client) getJSON(ctx context.Context, op, rawURL string, dest any) error {

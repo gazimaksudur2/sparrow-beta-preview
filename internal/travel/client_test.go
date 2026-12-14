@@ -153,6 +153,60 @@ func TestGetActivities(t *testing.T) {
 	}
 }
 
+func TestCategoryBaseSplit(t *testing.T) {
+	upstreamCategoryCalls := 0
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/v1/location":
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"GeoInfo": map[string]any{
+					"LocationSlug": "canada/ontario/toronto",
+					"LocationID":   "1819",
+				},
+			})
+		case "/v1/category/details/canada:ontario:toronto":
+			upstreamCategoryCalls++
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"Success": true,
+				"Result":  map[string]any{"Count": 1},
+			})
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer upstream.Close()
+
+	local := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/category/details/canada:ontario:toronto:1819" {
+			http.NotFound(w, r)
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"Success": true,
+			"Result":  map[string]any{"Count": 1, "Items": []any{}},
+		})
+	}))
+	defer local.Close()
+
+	c := NewClient(upstream.URL+"/v1", "ownerdirect.com", "dev-secret-key-123")
+	c.SetCategoryBaseURL(local.URL + "/v1")
+
+	if _, err := c.GetActivities(context.Background(), "Toronto"); err != nil {
+		t.Fatal(err)
+	}
+	if upstreamCategoryCalls != 0 {
+		t.Fatalf("category call unexpectedly used upstream base %d times", upstreamCategoryCalls)
+	}
+
+	c.SetCategoryBaseURL("")
+	if _, err := c.GetActivities(context.Background(), "Toronto"); err != nil {
+		t.Fatal(err)
+	}
+	if upstreamCategoryCalls != 1 {
+		t.Fatalf("category fallback expected one upstream call, got %d", upstreamCategoryCalls)
+	}
+}
+
 func TestFlatListingFallback(t *testing.T) {
 	item := Listing{
 		ID:        "p1",

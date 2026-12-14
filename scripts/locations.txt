@@ -1,0 +1,5 @@
+# Home tile locations from api/home.json and observed hydration logs
+Toronto, ON, Canada
+Dhaka, Bangladesh
+Japan
+Turkey

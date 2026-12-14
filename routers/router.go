@@ -29,6 +29,9 @@ func Init() error {
 	)
 	web.AddNamespace(ns)
 
+	// Specific category endpoint before dynamic SSR routes.
+	web.Router("/v1/category/details/:slug", &controllers.CategoryController{}, "get:Details")
+
 	// Dynamic SSR pages (parameterized — avoids /* shadowing /api and /static).
 	web.Router("/", &controllers.PageController{}, "get:Get;head:Get")
 	web.Router("/:slug", &controllers.PageController{}, "get:Get;head:Get")

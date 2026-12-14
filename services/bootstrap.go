@@ -25,6 +25,8 @@ type App struct {
 	TravelAPIURL    string
 	TravelAPIOrigin string
 	APIKey          string
+	PGDSN           string
+	CategoryAPIURL  string
 	Cache           *cache.TTLLRU
 	CDN             *cdn.Client
 	Travel          *travel.Client
@@ -69,15 +71,28 @@ func Init() (*App, error) {
 		return nil, fmt.Errorf("xapikey is required")
 	}
 
+	pgdsn, err := optionalConfigOrEnv("PG_DSN", "pgdsn")
+	if err != nil {
+		return nil, err
+	}
+	categoryAPIURL, err := optionalConfigOrEnv("CATEGORY_API_URL", "categoryapiurl")
+	if err != nil {
+		return nil, err
+	}
+	categoryAPIURL = strings.TrimRight(strings.TrimSpace(categoryAPIURL), "/")
+
 	responseCache := cache.NewTTLLRU(DefaultCacheMaxSize, DefaultCacheTTL)
 	cdnClient := cdn.NewClient(baseURL, responseCache)
 	travelClient := travel.NewClient(travelURL, travelOrigin, apiKey)
+	travelClient.SetCategoryBaseURL(categoryAPIURL)
 
 	app := &App{
 		BaseURL:         baseURL,
 		TravelAPIURL:    travelURL,
 		TravelAPIOrigin: travelOrigin,
 		APIKey:          apiKey,
+		PGDSN:           pgdsn,
+		CategoryAPIURL:  categoryAPIURL,
 		Cache:           responseCache,
 		CDN:             cdnClient,
 		Travel:          travelClient,
@@ -105,6 +120,17 @@ func configOrEnv(envKey, confKey string) (string, error) {
 		return "", fmt.Errorf("read %s: %w", confKey, err)
 	}
 	return v, nil
+}
+
+func optionalConfigOrEnv(envKey, confKey string) (string, error) {
+	if v := strings.TrimSpace(os.Getenv(envKey)); v != "" {
+		return v, nil
+	}
+	v, err := web.AppConfig.String(confKey)
+	if err != nil {
+		return "", nil
+	}
+	return strings.TrimSpace(v), nil
 }
 
 func resolveBaseURL() (string, error) {

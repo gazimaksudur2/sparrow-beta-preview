@@ -1,6 +1,9 @@
 package controllers
 
-import "strings"
+import (
+	"crypto/subtle"
+	"strings"
+)
 
 // authorizeAPIKey reports whether the request X-Api-Key is valid.
 func authorizeAPIKey(provided, expected string) bool {
@@ -9,5 +12,5 @@ func authorizeAPIKey(provided, expected string) bool {
 	if expected == "" || provided == "" {
 		return false
 	}
-	return provided == expected
+	return subtle.ConstantTimeCompare([]byte(provided), []byte(expected)) == 1
 }

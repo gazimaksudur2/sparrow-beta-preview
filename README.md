@@ -29,8 +29,10 @@ images/
 | `travelapiurl` | TravelAPI base (`.../v1`) |
 | `travelapiorigin` | `Origin` header on TravelAPI `/location` and `/category/details` |
 | `xapikey` | Shared API key for TravelAPI + `/api/v1/get-activities` |
+| `pgdsn` | PostgreSQL DSN for the read-only `sparrow_api` role (empty disables category DB) |
+| `categoryapiurl` | Optional local base for `/category/details` (`http://localhost:8080/v1`) |
 
-Env overrides: `CDN_BASE_URL`, `ORIGIN_URL`, `TRAVEL_API_URL`, `TRAVEL_API_ORIGIN`, `X_API_KEY`, `PORT`.
+Env overrides: `CDN_BASE_URL`, `ORIGIN_URL`, `TRAVEL_API_URL`, `TRAVEL_API_ORIGIN`, `X_API_KEY`, `PG_DSN`, `CATEGORY_API_URL`, `PORT`.
 
 TravelAPI calls always send `Accept: application/json`, `Origin`, and `X-Api-Key`. Category uses `?items=true` (boolean include-flag — not a page size; omit → empty `Result`, numeric like `12` → 400). Listings are nested (`Result.Items[].Property` / `Partner` / `GeoInfo`); `FeatureImage` resolves via `PropertyImageURL` against `https://imgservice.varoom.com` (`.jpg` → `/640x417/…`, otherwise `/jpg/…`). Home tile hydration probes each final image URL (HEAD, then ranged GET) and only displays listings that return 200/206, then caps with `total_tiles`.
 
@@ -59,6 +61,7 @@ If TravelAPI fails or returns no listings for a block, its stable `tiles_block_i
 | GET | `/api/v1/cache` | LRU cache status |
 | GET | `/api/v1/routes` | Route resolution rules |
 | GET | `/api/v1/get-activities/:location` | TravelAPI category details (`?items=true`). Requires header `X-Api-Key`. |
+| GET | `/v1/category/details/:slug` | PostgreSQL-backed category details. Requires `X-Api-Key`; supports `items=true|false|1|0` and `cursor`. |
 
 Auth failures return `401 {"error":"unauthorized"}`. Missing location returns `400 {"error":"location is required"}`.
 
@@ -77,6 +80,8 @@ curl -s http://localhost:8080/healthz
 curl -s http://localhost:8080/api/v1/health
 curl -s -o /dev/null -w "%{http_code}\n" -H 'X-Api-Key: wrong' http://localhost:8080/api/v1/get-activities/ontario
 curl -s -H 'X-Api-Key: changeme' http://localhost:8080/api/v1/get-activities/ontario
+curl -s -H 'X-Api-Key: changeme' 'http://localhost:8080/v1/category/details/south-africa:northern-cape:kimberley:1819?items=true' | jq '{count:.Result.Count,items:(.Result.Items|length),location:.GeoInfo.LocationID}'
+curl -s -o /dev/null -w "%{http_code}\n" -H 'X-Api-Key: wrong' 'http://localhost:8080/v1/category/details/south-africa:northern-cape:kimberley:1819?items=true'
 ```
 
 ## Cache
