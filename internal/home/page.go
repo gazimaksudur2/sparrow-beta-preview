@@ -52,9 +52,10 @@ type blockResult struct {
 	Err       error
 }
 
-// HydrateBody clears upstream property tiles, then renders TravelAPI listings into their blocks.
+// HydrateBody renders TravelAPI listings into property blocks when available.
 func HydrateBody(ctx context.Context, body string, components []TilesComponent, client *travel.Client) (string, error) {
-	out, propertyComponents := clearPropertyTiles(body, components)
+	out := body
+	propertyComponents := propertyTileComponents(components)
 	if len(propertyComponents) == 0 {
 		return out, nil
 	}
@@ -83,14 +84,14 @@ func HydrateBody(ctx context.Context, body string, components []TilesComponent, 
 			log.Printf("[home-hydrate] block start id=%q keyword=%q", comp.TilesBlockID, keyword)
 			cat, err := client.GetActivities(ctx, keyword)
 			if err != nil {
-				log.Printf("[home-hydrate] block error id=%q keyword=%q err=%v (leaving empty placeholder)", comp.TilesBlockID, keyword, err)
+				log.Printf("[home-hydrate] block error id=%q keyword=%q err=%v (keeping upstream tiles)", comp.TilesBlockID, keyword, err)
 				results <- blockResult{Component: comp, Err: err}
 				return
 			}
 			raw := cat.Result.Listings()
 			listings := client.FilterListingsWithReachableImages(ctx, raw, limit)
 			if len(listings) == 0 {
-				log.Printf("[home-hydrate] block empty id=%q keyword=%q result_count=%d candidates=%d (leaving empty placeholder)",
+				log.Printf("[home-hydrate] block empty id=%q keyword=%q result_count=%d candidates=%d (keeping upstream tiles)",
 					comp.TilesBlockID, keyword, cat.Result.Count, len(raw))
 			} else {
 				log.Printf("[home-hydrate] block ok id=%q keyword=%q candidates=%d listings=%d",
@@ -106,40 +107,51 @@ func HydrateBody(ctx context.Context, body string, components []TilesComponent, 
 
 	hydrated := 0
 	skipped := 0
-	var icons *iconAssets
 	for res := range results {
 		if res.Err != nil || len(res.Listings) == 0 {
 			skipped++
 			continue
 		}
-		if icons == nil {
-			loaded, err := loadIconAssets()
-			if err != nil {
-				return "", err
-			}
-			icons = &loaded
-		}
-		cards, err := renderCards(tilesTemplate, res.Component, res.Listings, *icons)
+		cards, err := renderCards(tilesTemplate, res.Component, res.Listings)
 		if err != nil {
 			return "", fmt.Errorf("render property tiles block %q: %w", res.Component.TilesBlockID, err)
 		}
-		replaced, ok := injectCards(out, res.Component.TilesBlockID, cards)
-		if ok {
-			out = replaced
-			hydrated++
-			log.Printf("[home-hydrate] rendered id=%q cards=%d", res.Component.TilesBlockID, len(res.Listings))
-		} else {
+		replaced, ok := clearTileRows(out, res.Component.TilesBlockID)
+		if !ok {
 			skipped++
-			log.Printf("[home-hydrate] render missed id=%q (block markup not found)", res.Component.TilesBlockID)
+			log.Printf("[home-hydrate] clear missed id=%q (keeping upstream tiles)", res.Component.TilesBlockID)
+			continue
 		}
+		replaced, ok = injectCards(replaced, res.Component.TilesBlockID, cards)
+		if !ok {
+			skipped++
+			log.Printf("[home-hydrate] render missed id=%q (keeping upstream tiles)", res.Component.TilesBlockID)
+			continue
+		}
+		out = replaced
+		hydrated++
+		log.Printf("[home-hydrate] rendered id=%q cards=%d", res.Component.TilesBlockID, len(res.Listings))
 	}
 	log.Printf("[home-hydrate] done hydrated=%d skipped=%d", hydrated, skipped)
 	return out, nil
 }
 
 func clearPropertyTiles(body string, components []TilesComponent) (string, []TilesComponent) {
-	propertyComponents := make([]TilesComponent, 0, len(components))
+	propertyComponents := propertyTileComponents(components)
 	out := body
+	for _, comp := range propertyComponents {
+		replaced, ok := clearTileRows(out, comp.TilesBlockID)
+		if !ok {
+			log.Printf("[home-hydrate] placeholder missed id=%q (block markup not found)", comp.TilesBlockID)
+			continue
+		}
+		out = replaced
+	}
+	return out, propertyComponents
+}
+
+func propertyTileComponents(components []TilesComponent) []TilesComponent {
+	propertyComponents := make([]TilesComponent, 0, len(components))
 	for _, comp := range components {
 		if !strings.EqualFold(strings.TrimSpace(comp.TilesComponentType), "property") {
 			continue
@@ -148,15 +160,10 @@ func clearPropertyTiles(body string, components []TilesComponent) (string, []Til
 		if blockID == "" {
 			continue
 		}
+		comp.TilesBlockID = blockID
 		propertyComponents = append(propertyComponents, comp)
-		replaced, ok := injectCards(out, blockID, "")
-		if !ok {
-			log.Printf("[home-hydrate] placeholder missed id=%q (block markup not found)", blockID)
-			continue
-		}
-		out = replaced
 	}
-	return out, propertyComponents
+	return propertyComponents
 }
 
 // BuildPageJSON rebuilds a page fragment JSON with overridden body content and original head.
@@ -173,20 +180,9 @@ func BuildPageJSON(cdnHome []byte, bodyHTML string) ([]byte, error) {
 	return json.Marshal(raw)
 }
 
-type iconAssets struct {
-	heart     string
-	nextArrow string
-	star      string
-	thumb     string
-}
-
 type tileTemplateData struct {
 	Component TilesComponent
 	Listings  []tileTemplateListing
-	HeartIcon template.HTML
-	NextArrow template.HTML
-	StarIcon  template.HTML
-	ThumbIcon template.HTML
 }
 
 type tileTemplateListing struct {
@@ -229,41 +225,9 @@ func loadTilesTemplate() (*template.Template, error) {
 	return tilesTemplate, nil
 }
 
-func loadIconAssets() (iconAssets, error) {
-	root, err := RepoRoot()
-	if err != nil {
-		return iconAssets{}, fmt.Errorf("find repository root for property icons: %w", err)
-	}
-
-	icons := iconAssets{}
-	files := []struct {
-		name string
-		dest *string
-	}{
-		{name: "heartSVG.svg", dest: &icons.heart},
-		{name: "nextArrowSVG.svg", dest: &icons.nextArrow},
-		{name: "starSVG.svg", dest: &icons.star},
-		{name: "thumbSVG.svg", dest: &icons.thumb},
-	}
-	for _, file := range files {
-		path := filepath.Join(root, "static", "img", file.name)
-		content, err := os.ReadFile(path)
-		if err != nil {
-			return iconAssets{}, fmt.Errorf("read property icon %q: %w", path, err)
-		}
-		*file.dest = string(content)
-	}
-
-	return icons, nil
-}
-
-func renderCards(tilesTemplate *template.Template, component TilesComponent, listings []travel.Listing, icons iconAssets) (string, error) {
+func renderCards(tilesTemplate *template.Template, component TilesComponent, listings []travel.Listing) (string, error) {
 	data := tileTemplateData{
 		Component: component,
-		HeartIcon: template.HTML(icons.heart),
-		NextArrow: template.HTML(icons.nextArrow),
-		StarIcon:  template.HTML(icons.star),
-		ThumbIcon: template.HTML(icons.thumb),
 	}
 	for i, item := range listings {
 		indicators := make([]tileSlideIndicator, 5)

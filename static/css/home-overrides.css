@@ -127,12 +127,11 @@
   display: none !important;
 }
 
-.pres__tiles-container .slide-arrow svg.icon,
-.pres__tiles-container .slide-arrow svg {
+.pres__tiles-container .slide-arrow img.icon {
   width: 22px;
   height: 22px;
   display: block;
-  fill: #111;
+  object-fit: contain;
 }
 
 @media (hover: hover) and (min-width: 1024px) {
@@ -150,7 +149,7 @@
   }
 }
 
-.pres__tiles-container .slide-prev svg {
+.pres__tiles-container .slide-prev img {
   transform: rotate(180deg);
 }
 
@@ -199,29 +198,11 @@
   outline-offset: 2px;
 }
 
-.pres__tiles-container .tiles-btn.fav-icon svg {
+.pres__tiles-container .tiles-btn.fav-icon img.wishlist-heart {
   width: 15px;
   height: 15px;
   display: block;
-  color: #fff !important;
-  fill: none !important;
-}
-
-.pres__tiles-container .tiles-btn.fav-icon svg path {
-  fill: none !important;
-  stroke: currentColor !important;
-  stroke-width: 1.75;
-  stroke-linejoin: round;
-}
-
-.pres__tiles-container .tiles-btn.fav-icon.is-favorite svg,
-.pres__tiles-container .tiles-btn.fav-icon.is-favorite svg path {
-  color: #ef4444 !important;
-  fill: #ef4444 !important;
-}
-
-.pres__tiles-container .tiles-btn.fav-icon.is-favorite svg path {
-  stroke: #ef4444 !important;
+  object-fit: contain;
 }
 
 .pres__tiles-container .tiles-btn.fav-icon.wishlist-pop {
@@ -257,7 +238,7 @@
 }
 
 /* Price badge — bottom-left on image */
-.pres__tiles-container .listing-price {
+.pres__tiles-container .image-section .listing-price {
   position: absolute;
   left: 10px;
   bottom: 10px;
@@ -370,12 +351,7 @@
   flex: 0 0 auto;
   width: 11px;
   height: 11px;
-  color: #f5b50a !important;
-  fill: #f5b50a !important;
-}
-
-.pres__tiles-container .pres__stars .pres__star path {
-  fill: #f5b50a !important;
+  object-fit: contain;
 }
 
 .pres__tiles-container .pres__divider {
@@ -394,16 +370,11 @@
   color: #000;
 }
 
-.pres__tiles-container .pres__like.sp-like svg {
+.pres__tiles-container .pres__like.sp-like img {
   width: 11px;
   height: 11px;
   display: block;
-  color: #000 !important;
-  fill: #000 !important;
-}
-
-.pres__tiles-container .pres__like.sp-like svg path {
-  fill: #000 !important;
+  object-fit: contain;
 }
 
 .pres__tiles-container .review-general {
@@ -587,6 +558,289 @@
   font-size: 24px;
   letter-spacing: 0;
   color: #245abc;
+}
+
+/* CDN v3 cards use the original class names rather than the hydrated template's. */
+.pres__tiles-container .tile-v3 .image-section > .images {
+  display: block;
+  position: absolute;
+  inset: 0;
+  line-height: 0;
+}
+
+.pres__tiles-container .tile-v3 .image-section img.slides {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pres__tiles-container .tile-v3 .details {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+}
+
+.pres__tiles-container .tile-v3 .property-top-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pres__tiles-container .tile-v3 .info-area {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 18px;
+}
+
+.pres__tiles-container .tile-v3 .ratings {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.pres__tiles-container .tile-v3 .ratings-stars-img {
+  display: block;
+  max-width: 64px;
+  max-height: 14px;
+  object-fit: contain;
+}
+
+.pres__tiles-container .tile-v3 .property-type {
+  max-width: 40%;
+  margin-left: auto;
+  color: #98a2b3;
+  font-size: 12px;
+  text-align: right;
+}
+
+.pres__tiles-container .tile-v3 .title > a {
+  display: block;
+  overflow: hidden;
+  color: #101828;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.pres__tiles-container .tile-v3 .property-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #667085;
+  font-size: 12px;
+}
+
+.pres__tiles-container .tile-v3 .property-breadcrumb-list {
+  min-width: 0;
+}
+
+.pres__tiles-container .tile-v3 .property-breadcrumb-icon img {
+  display: block;
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+}
+
+.pres__tiles-container .tile-v3 .property-breadcrumb ul {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pres__tiles-container .tile-v3 .property-breadcrumb li {
+  display: inline-flex;
+  align-items: center;
+}
+
+.pres__tiles-container .tile-v3 .property-breadcrumb li::after {
+  content: none;
+}
+
+.pres__tiles-container .tile-v3 .property-breadcrumb a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.pres__tiles-container .tile-v3 .rating-review,
+.pres__tiles-container .tile-v3 .rating-review .reviews {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pres__tiles-container .tile-v3 .rating-review .reviews {
+  flex-wrap: wrap;
+}
+
+.pres__tiles-container .tile-v3 .review-wrapper,
+.pres__tiles-container .tile-v3 .rating-text,
+.pres__tiles-container .tile-v3 .number-of-review-wrapper {
+  display: inline-flex;
+  align-items: center;
+}
+
+.pres__tiles-container .tile-v3 .review-wrapper {
+  gap: 5px;
+}
+
+.pres__tiles-container .tile-v3 .review-wrapper img.icon {
+  display: block;
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+}
+
+.pres__tiles-container .tile-v3 .review-general {
+  color: #111;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.pres__tiles-container .tile-v3 .rating-text {
+  color: #344054;
+  font-size: 12px;
+}
+
+.pres__tiles-container .tile-v3 .number-of-review {
+  color: #667085;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.pres__tiles-container .tile-v3 .core-attributes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  color: #667085;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.pres__tiles-container .tile-v3 .core-item:not(:last-child)::after {
+  content: "·";
+  margin-left: 6px;
+  color: #98a2b3;
+}
+
+.pres__tiles-container .tile-v3 .amenities-tooltip-wrapper,
+.pres__tiles-container .tile-v3 .amenities ul {
+  display: flex;
+  align-items: center;
+}
+
+.pres__tiles-container .tile-v3 .amenities-tooltip-wrapper {
+  gap: 8px;
+}
+
+.pres__tiles-container .tile-v3 .amenities ul {
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pres__tiles-container .tile-v3 .amenities li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #667085;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.pres__tiles-container .tile-v3 .amenities li.hidden {
+  display: none !important;
+}
+
+.pres__tiles-container .tile-v3 .amenities img.icon {
+  display: block;
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+}
+
+.pres__tiles-container .tile-v3 .amenities-more-btn {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+}
+
+.pres__tiles-container .tile-v3 .property-bottom-section {
+  margin-top: auto;
+  padding: 0 14px 12px;
+}
+
+.pres__tiles-container .tile-v3 .property-bottom-section .listing-price {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.pres__tiles-container .tile-v3 .landscape-left,
+.pres__tiles-container .tile-v3 .landscape-right {
+  width: auto;
+  padding: 0;
+}
+
+.pres__tiles-container .tile-v3 .landscape-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.pres__tiles-container .tile-v3 .landscape-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.pres__tiles-container .tile-v3 .cta-btn-all {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+}
+
+.pres__tiles-container .tile-v3 .cta-btn-all .column {
+  display: flex;
+  align-items: center;
+}
+
+.pres__tiles-container .tile-v3 .cta-btn-all .price .price-value {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: #1fa6a6;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
 }
 
 /* Mobile: 360px-575px, one tile per row. */

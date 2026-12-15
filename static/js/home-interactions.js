@@ -4,9 +4,9 @@
   const WISHLIST_KEY = "sparrow.wishlist.v1";
   const CAROUSEL_IMAGES = ["/images/1.jpg", "/images/2.jpg", "/images/3.jpg", "/images/4.jpg"];
   const SLIDE_DELAY_MS = 300;
-  const HEART_PATH = "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z";
-  const ARROW_PATH = "M8.59 16.59 13.17 12 8.59 7.41 10 6l6 6-6 6z";
-  const SVG_NS = "http://www.w3.org/2000/svg";
+  const HEART_OUTLINE_SRC = "/static/img/heart-outline.svg";
+  const HEART_FILLED_SRC = "/static/img/heartSVG.svg";
+  const ARROW_SRC = "/static/img/nextArrowSVG.svg";
   const carouselStates = new WeakMap();
 
   let wishlist = new Set();
@@ -40,17 +40,14 @@
     console.error("Wishlist persistence is unavailable in this browser.", error);
   }
 
-  function makeSvg(className, pathData) {
-    const svg = document.createElementNS(SVG_NS, "svg");
-    svg.setAttribute("aria-hidden", "true");
-    svg.setAttribute("viewBox", "0 0 24 24");
-    svg.setAttribute("class", className);
-
-    const path = document.createElementNS(SVG_NS, "path");
-    path.setAttribute("d", pathData);
-    path.setAttribute("fill", "currentColor");
-    svg.append(path);
-    return svg;
+  function makeIcon(src, className) {
+    const image = document.createElement("img");
+    image.src = src;
+    image.alt = "";
+    image.className = className;
+    image.setAttribute("aria-hidden", "true");
+    image.decoding = "async";
+    return image;
   }
 
   function convertToButton(element) {
@@ -74,6 +71,10 @@
   function renderFavorite(control) {
     const isFavorite = wishlist.has(control.dataset.id);
     control.classList.toggle("is-favorite", isFavorite);
+    const heart = control.querySelector("img[data-wishlist-heart]");
+    if (heart) {
+      heart.src = isFavorite ? HEART_FILLED_SRC : HEART_OUTLINE_SRC;
+    }
     control.setAttribute("aria-pressed", String(isFavorite));
     control.setAttribute("aria-label", isFavorite ? "Remove from wishlist" : "Add to wishlist");
     control.title = isFavorite ? "Remove from wishlist" : "Add to wishlist";
@@ -99,8 +100,8 @@
     }
 
     button.dataset.id = propertyId;
-    if (!button.querySelector("[data-wishlist-heart]")) {
-      const heart = makeSvg("wishlist-heart", HEART_PATH);
+    if (!button.querySelector("img[data-wishlist-heart]")) {
+      const heart = makeIcon(HEART_OUTLINE_SRC, "wishlist-heart");
       heart.setAttribute("data-wishlist-heart", "");
       button.replaceChildren(heart);
     }
@@ -131,7 +132,6 @@
     button.type = "button";
     button.className = `slide-arrow ${direction === -1 ? "slide-prev" : "slider-next"}`;
     button.setAttribute("aria-label", direction === -1 ? "Previous image" : "Next image");
-    button.append(makeSvg("icon", ARROW_PATH));
     return button;
   }
 
@@ -142,6 +142,7 @@
     button.classList.toggle("slide-prev", direction === -1);
     button.classList.toggle("slider-next", direction === 1);
     button.setAttribute("aria-label", direction === -1 ? "Previous image" : "Next image");
+    button.replaceChildren(makeIcon(ARROW_SRC, "icon"));
     if (!existing) {
       section.append(button);
     }

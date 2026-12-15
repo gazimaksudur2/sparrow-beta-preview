@@ -1,6 +1,9 @@
 package home
 
 import (
+	"context"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -11,10 +14,6 @@ import (
 
 func renderTestCards(t *testing.T, listings []travel.Listing) string {
 	t.Helper()
-	icons, err := loadIconAssets()
-	if err != nil {
-		t.Fatal(err)
-	}
 	tilesTemplate, err := loadTilesTemplate()
 	if err != nil {
 		t.Fatal(err)
@@ -23,7 +22,7 @@ func renderTestCards(t *testing.T, listings []travel.Listing) string {
 		Keyword:            "Flagstaff, Arizona",
 		TilesBlockID:       "block-test",
 		TilesComponentType: "property",
-	}, listings, icons)
+	}, listings)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -36,7 +35,7 @@ func TestInjectCards(t *testing.T) {
   <div id="wrap">
     <div class="tiles-wrapper">
       <div class="tiles-item">
-        <div class="pres__row-container"><div class="old-card">OLD</div></div>
+        <div class="pres__row-container pres__row-container--v3" data-layout="grid"><div class="old-card">OLD</div></div>
       </div>
     </div>
   </div>
@@ -48,13 +47,13 @@ func TestInjectCards(t *testing.T) {
 	if strings.Contains(out, "OLD") {
 		t.Fatalf("old content remains: %s", out)
 	}
-	if !strings.Contains(out, `<div class="pres__row-container"><div class="new-card">NEW</div></div>`) {
+	if !strings.Contains(out, `<div class="pres__row-container pres__row-container--v3" data-layout="grid"><div class="new-card">NEW</div></div>`) {
 		t.Fatalf("unexpected output: %s", out)
 	}
 }
 
-func TestClearPropertyTilesRemovesUpstreamContentAndKeepsPlaceholder(t *testing.T) {
-	body := `<section><div class="pres__tiles-container" id="block-test"><div class="pres__row-container"><div class="old-card">UPSTREAM TILE</div></div></div><p>Keep this</p></section>`
+func TestClearPropertyTilesRemovesUpstreamContentAndKeepsPlaceholders(t *testing.T) {
+	body := `<section><div class="pres__tiles-container" id="block-test"><div class="pres__row-container pres__row-container--v3"><div class="old-card">UPSTREAM TILE 1</div></div><div class="pres__row-container pres__row-container--v3"><div class="old-card">UPSTREAM TILE 2</div></div></div><p>Keep this</p></section>`
 	out, components := clearPropertyTiles(body, []TilesComponent{
 		{TilesBlockID: "block-test", TilesComponentType: "property"},
 		{TilesBlockID: "other", TilesComponentType: "editorial"},
@@ -62,11 +61,11 @@ func TestClearPropertyTilesRemovesUpstreamContentAndKeepsPlaceholder(t *testing.
 	if len(components) != 1 || components[0].TilesBlockID != "block-test" {
 		t.Fatalf("property components = %#v, want only block-test", components)
 	}
-	if strings.Contains(out, "UPSTREAM TILE") {
+	if strings.Contains(out, "UPSTREAM TILE 1") || strings.Contains(out, "UPSTREAM TILE 2") {
 		t.Fatalf("upstream tile content remains: %s", out)
 	}
-	if !strings.Contains(out, `<div class="pres__row-container"></div>`) {
-		t.Fatalf("empty row placeholder missing: %s", out)
+	if strings.Count(out, `<div class="pres__row-container pres__row-container--v3"></div>`) != 2 {
+		t.Fatalf("expected both empty row placeholders to remain: %s", out)
 	}
 	if !strings.Contains(out, `<p>Keep this</p>`) {
 		t.Fatalf("surrounding upstream content was removed: %s", out)
@@ -99,9 +98,68 @@ func TestClearPropertyTilesFromHomeResponse(t *testing.T) {
 	}
 	for _, component := range components {
 		blockStart := strings.Index(body, `id="`+component.TilesBlockID+`"`)
-		if blockStart < 0 || !strings.Contains(body[blockStart:], `<div class="pres__row-container"></div>`) {
+		if blockStart < 0 {
+			t.Errorf("property block %q missing", component.TilesBlockID)
+			continue
+		}
+		blockStart, blockEnd, ok := findBlockBounds(body, component.TilesBlockID)
+		if !ok {
+			t.Errorf("tile block %q bounds could not be found", component.TilesBlockID)
+			continue
+		}
+		_, innerStart, ok := findRowContainer(body, blockStart, blockEnd)
+		if !ok || !strings.HasPrefix(body[innerStart:], `</div>`) {
 			t.Errorf("empty row placeholder missing for block %q", component.TilesBlockID)
 		}
+	}
+}
+
+func TestHydrateBodyKeepsUpstreamTilesWhenTravelAPIHasNoListings(t *testing.T) {
+	body := `<div class="pres__tiles-container" id="block-test"><div class="pres__row-container pres__row-container--v3"><div class="old-card">UPSTREAM TILE</div></div></div>`
+	component := TilesComponent{
+		Keyword:            "Turkey",
+		TilesBlockID:       "block-test",
+		TilesPerPage:       4,
+		TilesComponentType: "property",
+	}
+
+	tests := []struct {
+		name        string
+		handler     http.HandlerFunc
+	}{
+		{
+			name: "API error",
+			handler: func(w http.ResponseWriter, _ *http.Request) {
+				http.Error(w, "unavailable", http.StatusServiceUnavailable)
+			},
+		},
+		{
+			name: "empty listings",
+			handler: func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				if r.URL.Path == "/location" {
+					_, _ = w.Write([]byte(`{"Slug":"turkey"}`))
+					return
+				}
+				_, _ = w.Write([]byte(`{"Result":{"Count":0}}`))
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			server := httptest.NewServer(tt.handler)
+			defer server.Close()
+
+			client := travel.NewClient(server.URL, "", "")
+			got, err := HydrateBody(context.Background(), body, []TilesComponent{component}, client)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != body {
+				t.Fatalf("upstream tiles changed without replacement listings:\n%s", got)
+			}
+		})
 	}
 }
 
@@ -138,20 +196,37 @@ func TestRenderCardsIncludesTitle(t *testing.T) {
 	}
 }
 
-func TestRenderCardsUsesStaticSVGAssets(t *testing.T) {
-	icons, err := loadIconAssets()
+func TestRenderCardsReferencesStaticSVGAssets(t *testing.T) {
+	root, err := RepoRoot()
 	if err != nil {
 		t.Fatal(err)
 	}
-
 	out := renderTestCards(t, []travel.Listing{fullListing()})
-	for _, icon := range []string{icons.heart, icons.star, icons.thumb} {
-		if !strings.Contains(out, icon) {
-			t.Errorf("rendered card is missing static SVG asset %q", icon)
+	assets := []string{
+		"heart-outline.svg",
+		"heartSVG.svg",
+		"nextArrowSVG.svg",
+		"starSVG.svg",
+		"thumbSVG.svg",
+	}
+	for _, asset := range assets {
+		path := filepath.Join(root, "static", "img", asset)
+		if _, err := os.Stat(path); err != nil {
+			t.Errorf("static icon %q is unavailable: %v", asset, err)
 		}
 	}
-	if count := strings.Count(out, icons.nextArrow); count != 2 {
-		t.Errorf("next arrow occurrences = %d, want 2", count)
+	for src, want := range map[string]int{
+		`src="/static/img/heart-outline.svg"`: 1,
+		`src="/static/img/nextArrowSVG.svg"`:  2,
+		`src="/static/img/starSVG.svg"`:       3,
+		`src="/static/img/thumbSVG.svg"`:      1,
+	} {
+		if got := strings.Count(out, src); got != want {
+			t.Errorf("%s occurrences = %d, want %d", src, got, want)
+		}
+	}
+	if strings.Contains(out, "<svg") {
+		t.Error("rendered card contains inline SVG instead of static icon references")
 	}
 }
 
@@ -317,7 +392,7 @@ func TestRenderCardsRejectsUnsafeURLScheme(t *testing.T) {
 // The new card markup must survive the real injector's div-depth scan and
 // leave the surrounding template intact.
 func TestInjectRendersNewCards(t *testing.T) {
-	body := `<div class="pres__tiles-container" id="blk"><div class="tiles-wrapper"><div class="pres__row-container"><div class="old">OLD</div></div></div></div><p id="after">AFTER</p>`
+	body := `<div class="pres__tiles-container" id="blk"><div class="tiles-wrapper"><div class="pres__row-container pres__row-container--v3"><div class="old">OLD</div></div></div></div><p id="after">AFTER</p>`
 	cards := renderTestCards(t, []travel.Listing{fullListing(), fullListing()})
 	out, ok := injectCards(body, "blk", cards)
 	if !ok {
