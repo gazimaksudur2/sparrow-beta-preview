@@ -49,9 +49,9 @@ def load_category_geo(cur, g):
                    state_name=%s, extra=%s WHERE location_id=%s""",
                 (g.get("Name"), g.get("CountryCode"), g.get("Lat"), g.get("Lng"), g.get("RadiusInKm"),
                  [int(a) for a in g.get("Ancestors", [])] or None,
-                 Json(g["SlugList"]) if g.get("SlugList") else None, Json(g.get("Neighborhood") or {}),
+                 Json(g["SlugList"]) if g.get("SlugList") else None, Json(g["Neighborhood"]) if "Neighborhood" in g else None,
                  g.get("GooglePlaceId"), g.get("HgLocationId"), g.get("TripLocationId"),
-                 bool(g.get("IsSonderType")), Json(g.get("Breadcrumbs")), g.get("City"), g.get("ShortName"), g.get("Country"),
+                 g.get("IsSonderType"), Json(g.get("Breadcrumbs")), g.get("City"), g.get("ShortName"), g.get("Country"),
                  g.get("State"), Json({**leftover(g, "GeoInfo"), **explicit_nulls(g, ("City", "ShortName", "Country", "State"))}),
                  loc_id))
     return loc_id
@@ -89,7 +89,7 @@ def load_item(cur, it):
     lookup_id(cur, "property_type", "property_type_id", "name", p["PropertyType"], p["PropertyTypeCategoryId"])
     attr = lookup_id(cur, "property_attribute", "attribute_id", "name", p["PropertyAttribute"]) \
         if p.get("PropertyAttribute") else None
-    c, b = p.get("Counts", {}), (lambda k: bool(p.get(k)))
+    c, b = p.get("Counts", {}), (lambda k: p.get(k))   # None = key absent; False stays False
     extra = {sec: v for sec, v in (("Item", leftover(it, "item")),
                                    ("GeoInfo", {**leftover(g, "item.GeoInfo"), **explicit_nulls(g, ("City", "Country"))}),
                                    ("Property", leftover(p, "Property")), ("Partner", leftover(pr, "Partner"))) if v}
@@ -205,11 +205,12 @@ def load_file(conn, path, offset):
                            all_feed_ratio=EXCLUDED.all_feed_ratio,
                            is_realtime_availability_found=EXCLUDED.is_realtime_availability_found,
                            show_fallback_data=EXCLUDED.show_fallback_data, extra=EXCLUDED.extra, scraped_at=now()""",
-                    (loc_id, r.get("Count", 0), g.get("PropertyCount", 0),
-                     Json(g.get("PropertyCountByDistances", {})), Json(g.get("ActivityCountByDistances", {})),
+                    (loc_id, r.get("Count", 0), g.get("PropertyCount"),
+                     Json(g["PropertyCountByDistances"]) if "PropertyCountByDistances" in g else None,
+                     Json(g["ActivityCountByDistances"]) if "ActivityCountByDistances" in g else None,
                      r.get("UpdatedAt"), sts.get("StsRoute"),
                      Json(sts["AllFeedRatio"]) if "AllFeedRatio" in sts else None,
-                     bool(d.get("IsRealTimeAvailabilityFound")), bool(d.get("ShowFallbackData")),
+                     d.get("IsRealTimeAvailabilityFound"), d.get("ShowFallbackData"),
                      Json({k: v for k, v in (("Root", leftover(d, "root")), ("Result", leftover(r, "Result"))) if v})))
         items = r.get("Items", [])
         if offset == 0:

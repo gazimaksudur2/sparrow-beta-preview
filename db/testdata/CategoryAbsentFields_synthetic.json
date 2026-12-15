@@ -1,0 +1,2757 @@
+{
+ "GeoInfo": {
+  "Breadcrumbs": [
+   {
+    "Name": "South Africa",
+    "Slug": "south-africa",
+    "Type": "country",
+    "Display": [
+     "south-africa"
+    ],
+    "LocationID": "165"
+   },
+   {
+    "Name": "Northern Cape",
+    "Slug": "south-africa/northern-cape",
+    "Type": "state",
+    "Display": [
+     "south-africa",
+     "northern-cape"
+    ],
+    "LocationID": "6051474"
+   },
+   {
+    "Name": "Testcity3",
+    "Slug": "south-africa/northern-cape/testcity3",
+    "Type": "city",
+    "Display": [
+     "south-africa",
+     "northern-cape",
+     "testcity3"
+    ],
+    "LocationID": "900003"
+   }
+  ],
+  "Center": {
+   "Coordinates": [
+    24.762627,
+    -28.743435
+   ],
+   "Type": "Point"
+  },
+  "City": "Testcity3",
+  "Country": "South Africa",
+  "CountryCode": "ZA",
+  "Display": [
+   "south-africa",
+   "northern-cape",
+   "testcity3"
+  ],
+  "GooglePlaceId": "ChIJKXnnYtAamx4R_4nrfaMoJo8",
+  "LocationID": "900003",
+  "Lat": "-28.743435",
+  "Lng": "24.762627",
+  "LocationSlug": "south-africa/northern-cape/testcity3",
+  "LocationType": "city",
+  "ShortName": "Testcity3",
+  "Name": "Testcity3, Northern Cape, South Africa",
+  "State": "Northern Cape",
+  "RadiusInKm": 19.94,
+  "Ancestors": [
+   "6023185",
+   "165",
+   "6051474",
+   "553248635975750124",
+   "553248635943691639",
+   "900003"
+  ],
+  "TypeLevel": 4,
+  "HgLocationId": "5c17cb55309af",
+  "TripLocationId": "7170",
+  "SlugList": {
+   "en": "south-africa/northern-cape/testcity3",
+   "es": "south-africa/northern-cape/testcity3"
+  }
+ },
+ "Result": {
+  "Count": 176,
+  "Items": [
+   {
+    "ID": "BC-93000",
+    "Feed": 11,
+    "Published": true,
+    "GeoInfo": {
+     "Categories": [
+      {
+       "Name": "South Africa",
+       "Slug": "south-africa",
+       "Type": "country",
+       "Display": [
+        "south-africa"
+       ],
+       "LocationID": "165"
+      },
+      {
+       "Name": "Northern Cape",
+       "Slug": "south-africa/northern-cape",
+       "Type": "state",
+       "Display": [
+        "south-africa",
+        "northern-cape"
+       ],
+       "LocationID": "6051474"
+      },
+      {
+       "Name": "Testcity3",
+       "Slug": "south-africa/northern-cape/testcity3",
+       "Type": "city",
+       "Display": [
+        "south-africa",
+        "northern-cape",
+        "testcity3"
+       ],
+       "LocationID": "900003"
+      }
+     ],
+     "City": "Kimberley",
+     "Country": "South Africa",
+     "CountryCode": "ZA",
+     "Display": "Kimberley, Northern Cape, South Africa",
+     "LocationID": "900003",
+     "Lat": "-28.752997",
+     "Lng": "24.771685",
+     "DistanceFromCenter": "1.38 km"
+    },
+    "Property": {
+     "AdultOnly": false,
+     "Amenities": {
+      "1": "Air Conditioner",
+      "10": "Parking",
+      "2": "Balcony/Terrace",
+      "26": "Security/Safety",
+      "40": "Barbecue/Outdoor Cooking",
+      "59": "Heating",
+      "7": "Internet"
+     },
+     "TopAmenities": [
+      "Parking",
+      "Balcony/Terrace",
+      "Air Conditioner",
+      "Internet"
+     ],
+     "TopListedAmenities": [
+      {
+       "ID": "10",
+       "Name": "Parking"
+      },
+      {
+       "ID": "2",
+       "Name": "Balcony/Terrace"
+      },
+      {
+       "ID": "1",
+       "Name": "Air Conditioner"
+      },
+      {
+       "ID": "7",
+       "Name": "Internet"
+      }
+     ],
+     "CachePrice": 41.34,
+     "Counts": {
+      "Bedroom": 1,
+      "Bathroom": 6,
+      "Reviews": 3,
+      "Occupancy": 2
+     },
+     "FeatureImage": "makays-guests-house-kim-za-kimberley-bc-16612299-0.jpg",
+     "Image": {},
+     "IsProfessionallyManaged": true,
+     "Price": 41.34,
+     "PropertyName": "Makays Guests House Kimberley",
+     "PropertySlug": "test3-0",
+     "PropertyType": "House",
+     "PropertyTypeCategoryId": "6",
+     "ReviewScore": 10,
+     "ReviewScores": {},
+     "RoomSize": 5769.46,
+     "StarRating": 4,
+     "UpdatedAt": "2026-12-07T06:15:20.002100+00:00",
+     "IsRankedImage": true,
+     "IsPetFriendly": false
+    },
+    "Partner": {
+     "ID": "93000",
+     "CacheURL": "https://www.booking.com/hotel/za/makays-guests-house-kimberley-kimberley.html?aid=affiliate_id",
+     "PropertyType": "Guest Houses",
+     "URL": "https://www.booking.com/hotel/za/makays-guests-house-kimberley-kimberley.html?aid=affiliate_id"
+    }
+   },
+   {
+    "ID": "BC-93001",
+    "Feed": 11,
+    "Published": true,
+    "GeoInfo": {
+     "Categories": [
+      {
+       "Name": "South Africa",
+       "Slug": "south-africa",
+       "Type": "country",
+       "Display": [
+        "south-africa"
+       ],
+       "LocationID": "165"
+      },
+      {
+       "Name": "Northern Cape",
+       "Slug": "south-africa/northern-cape",
+       "Type": "state",
+       "Display": [
+        "south-africa",
+        "northern-cape"
+       ],
+       "LocationID": "6051474"
+      },
+      {
+       "Name": "Testcity3",
+       "Slug": "south-africa/northern-cape/testcity3",
+       "Type": "city",
+       "Display": [
+        "south-africa",
+        "northern-cape",
+        "testcity3"
+       ],
+       "LocationID": "900003"
+      }
+     ],
+     "City": "Kimberley",
+     "Country": "South Africa",
+     "CountryCode": "ZA",
+     "Display": "Kimberley, Northern Cape, South Africa",
+     "LocationID": "900003",
+     "Lat": "-28.752537",
+     "Lng": "24.77913",
+     "DistanceFromCenter": "1.90 km"
+    },
+    "Property": {
+     "Amenities": {
+      "1": "Air Conditioner",
+      "10": "Parking",
+      "13": "Designated Smoking Area",
+      "2": "Balcony/Terrace",
+      "24": "Accessibility",
+      "26": "Security/Safety",
+      "3": "Bedding/Linens",
+      "37": "Guest Services",
+      "5": "Child Friendly",
+      "7": "Internet",
+      "8": "Kitchen"
+     },
+     "TopAmenities": [
+      "Parking",
+      "Balcony/Terrace",
+      "Kitchen",
+      "Air Conditioner"
+     ],
+     "TopListedAmenities": [
+      {
+       "ID": "10",
+       "Name": "Parking"
+      },
+      {
+       "ID": "2",
+       "Name": "Balcony/Terrace"
+      },
+      {
+       "ID": "8",
+       "Name": "Kitchen"
+      },
+      {
+       "ID": "1",
+       "Name": "Air Conditioner"
+      }
+     ],
+     "CachePrice": 54.5,
+     "Counts": {
+      "Bedroom": 3,
+      "Bathroom": 2,
+      "Reviews": 2,
+      "Occupancy": 9
+     },
+     "FeatureImage": "j-s-haven-self-catering-za-kimberley-bc-14922209-0.jpg",
+     "Image": {},
+     "IsStayAndPlay": true,
+     "Price": 54.5,
+     "PropertyName": "J's Haven Self-Catering",
+     "PropertySlug": "test3-1",
+     "PropertyType": "Apartment",
+     "PropertyTypeCategoryId": "1",
+     "ReviewScore": 10,
+     "ReviewScores": {},
+     "RoomSize": 382.12,
+     "StarRating": 3,
+     "UpdatedAt": "2026-11-28T15:16:41.729007+00:00",
+     "PropertyAttribute": "Family Friendly"
+    },
+    "Partner": {
+     "ID": "93001",
+     "CacheURL": "https://www.booking.com/hotel/za/s-haven-self-catering.html?aid=affiliate_id",
+     "PropertyType": "Apartments",
+     "URL": "https://www.booking.com/hotel/za/s-haven-self-catering.html?aid=affiliate_id"
+    }
+   },
+   {
+    "ID": "BC-93002",
+    "Feed": 11,
+    "Published": true,
+    "GeoInfo": {
+     "Categories": [
+      {
+       "Name": "South Africa",
+       "Slug": "south-africa",
+       "Type": "country",
+       "Display": [
+        "south-africa"
+       ],
+       "LocationID": "165"
+      },
+      {
+       "Name": "Northern Cape",
+       "Slug": "south-africa/northern-cape",
+       "Type": "state",
+       "Display": [
+        "south-africa",
+        "northern-cape"
+       ],
+       "LocationID": "6051474"
+      },
+      {
+       "Name": "Testcity3",
+       "Slug": "south-africa/northern-cape/testcity3",
+       "Type": "city",
+       "Display": [
+        "south-africa",
+        "northern-cape",
+        "testcity3"
+       ],
+       "LocationID": "900003"
+      }
+     ],
+     "City": "Kimberley",
+     "Country": "South Africa",
+     "CountryCode": "ZA",
+     "Display": "Kimberley, Northern Cape, South Africa",
+     "LocationID": "900003",
+     "Lat": "-28.763702",
+     "Lng": "24.740474",
+     "DistanceFromCenter": "3.12 km"
+    },
+    "Property": {
+     "Amenities": {
+      "1": "Air Conditioner",
+      "10": "Parking",
+      "2": "Balcony/Terrace",
+      "26": "Security/Safety",
+      "3": "Bedding/Linens",
+      "37": "Guest Services",
+      "5": "Child Friendly",
+      "7": "Internet"
+     },
+     "TopAmenities": [
+      "Parking",
+      "Balcony/Terrace",
+      "Air Conditioner",
+      "Internet"
+     ],
+     "TopListedAmenities": [
+      {
+       "ID": "10",
+       "Name": "Parking"
+      },
+      {
+       "ID": "2",
+       "Name": "Balcony/Terrace"
+      },
+      {
+       "ID": "1",
+       "Name": "Air Conditioner"
+      },
+      {
+       "ID": "7",
+       "Name": "Internet"
+      }
+     ],
+     "CachePrice": 57.59,
+     "Counts": {
+      "Bedroom": 1,
+      "Bathroom": 1,
+      "Reviews": 1,
+      "Occupancy": 2
+     },
+     "FeatureImage": "executive-suite-mac-dou-za-kimberley-bc-16133592-1.jpg",
+     "Image": {},
+     "Price": 57.59,
+     "PropertyName": "Executive Suite Mac Dougall",
+     "PropertySlug": "test3-2",
+     "PropertyType": "Apartment",
+     "PropertyTypeCategoryId": "1",
+     "ReviewScore": 10,
+     "ReviewScores": {},
+     "RoomSize": 1076.39,
+     "StarRating": 3,
+     "UpdatedAt": "2026-10-10T21:17:54.327522+00:00",
+     "IsRankedImage": true,
+     "PropertyAttribute": "Family Friendly"
+    },
+    "Partner": {
+     "ID": "93002",
+     "CacheURL": "https://www.booking.com/hotel/za/executive-suite-mac-dougall.html?aid=affiliate_id",
+     "PropertyType": "Apartments",
+     "URL": "https://www.booking.com/hotel/za/executive-suite-mac-dougall.html?aid=affiliate_id"
+    }
+   },
+   {
+    "ID": "BC-93003",
+    "Feed": 11,
+    "Published": true,
+    "GeoInfo": {
+     "Categories": [
+      {
+       "Name": "South Africa",
+       "Slug": "south-africa",
+       "Type": "country",
+       "Display": [
+        "south-africa"
+       ],
+       "LocationID": "165"
+      },
+      {
+       "Name": "Northern Cape",
+       "Slug": "south-africa/northern-cape",
+       "Type": "state",
+       "Display": [
+        "south-africa",
+        "northern-cape"
+       ],
+       "LocationID": "6051474"
+      },
+      {
+       "Name": "Testcity3",
+       "Slug": "south-africa/northern-cape/testcity3",
+       "Type": "city",
+       "Display": [
+        "south-africa",
+        "northern-cape",
+        "testcity3"
+       ],
+       "LocationID": "900003"
+      }
+     ],
+     "City": "Kimberley",
+     "Country": "South Africa",
+     "CountryCode": "ZA",
+     "Display": "Kimberley, Northern Cape, South Africa",
+     "LocationID": "900003",
+     "Lat": "-28.762555",
+     "Lng": "24.763064",
+     "DistanceFromCenter": "2.12 km"
+    },
+    "Property": {
+     "Amenities": {
+      "1": "Air Conditioner",
+      "10": "Parking",
+      "13": "Designated Smoking Area",
+      "15": "View",
+      "26": "Security/Safety",
+      "3": "Bedding/Linens",
+      "37": "Guest Services",
+      "59": "Heating",
+      "7": "Internet",
+      "8": "Kitchen"
+     },
+     "TopAmenities": [
+      "Parking",
+      "View",
+      "Kitchen",
+      "Air Conditioner"
+     ],
+     "TopListedAmenities": [
+      {
+       "ID": "10",
+       "Name": "Parking"
+      },
+      {
+       "ID": "15",
+       "Name": "View"
+      },
+      {
+       "ID": "8",
+       "Name": "Kitchen"
+      },
+      {
+       "ID": "1",
+       "Name": "Air Conditioner"
+      }
+     ],
+     "CachePrice": 47.51,
+     "Counts": {
+      "Bedroom": 1,
+      "Bathroom": 1,
+      "Reviews": 1,
+      "Occupancy": 2
+     },
+     "FeatureImage": "AzRT8xsWDLcQL9frPSuXFfBPP68gnzkfmgGPsxCmnowuVp_VK83QtIkP7Bd-6IIMwiROpx7elWbuqvMI6G3uzOwsKA_zvPLAbRIanT1EprmfJeCgVzJmoUXt_lu8ZS9I_YUsLxdRs5pOgOLTfb9UB_gy5-iELh6d4dCKeJbxyw1pZ6671c1Bwk8Q99fJY965",
+     "Image": {},
+     "IsStayAndPlay": true,
+     "Price": 47.51,
+     "PropertyName": "Lenmed Luxe Stay",
+     "PropertySlug": "test3-3",
+     "PropertyType": "Apartment",
+     "PropertyTypeCategoryId": "1",
+     "ReviewScore": 10,
+     "ReviewScores": {},
+     "RoomSize": 430.56,
+     "StarRating": 3,
+     "UpdatedAt": "2026-10-28T09:50:57.840713+00:00",
+     "IsRankedImage": true,
+     "PropertyAttribute": "Free Cancellation"
+    },
+    "Partner": {
+     "ID": "93003",
+     "CacheURL": "https://www.booking.com/hotel/za/comfy-stay-studio.html?aid=affiliate_id",
+     "PropertyType": "Apartments",
+     "URL": "https://www.booking.com/hotel/za/comfy-stay-studio.html?aid=affiliate_id"
+    }
+   },
+   {
+    "ID": "BC-93004",
+    "Feed": 11,
+    "Published": true,
+    "GeoInfo": {
+     "Categories": [
+      {
+       "Name": "South Africa",
+       "Slug": "south-africa",
+       "Type": "country",
+       "Display": [
+        "south-africa"
+       ],
+       "LocationID": "165"
+      },
+      {
+       "Name": "Northern Cape",
+       "Slug": "south-africa/northern-cape",
+       "Type": "state",
+       "Display": [
+        "south-africa",
+        "northern-cape"
+       ],
+       "LocationID": "6051474"
+      },
+      {
+       "Name": "Testcity3",
+       "Slug": "south-africa/northern-cape/testcity3",
+       "Type": "city",
+       "Display": [
+        "south-africa",
+        "northern-cape",
+        "testcity3"
+       ],
+       "LocationID": "900003"
+      }
+     ],
+     "City": "Kimberley",
+     "Country": "South Africa",
+     "CountryCode": "ZA",
+     "Display": "Kimberley, Northern Cape, South Africa",
+     "LocationID": "900003",
+     "Lat": "-28.738912",
+     "Lng": "24.725657",
+     "DistanceFromCenter": "3.65 km"
+    },
+    "Property": {
+     "Amenities": {
+      "1": "Air Conditioner",
+      "10": "Parking",
+      "12": "Pool",
+      "15": "View",
+      "2": "Balcony/Terrace",
+      "5": "Child Friendly",
+      "7": "Internet"
+     },
+     "TopAmenities": [
+      "Parking",
+      "Pool",
+      "Balcony/Terrace",
+      "View"
+     ],
+     "TopListedAmenities": [
+      {
+       "ID": "10",
+       "Name": "Parking"
+      },
+      {
+       "ID": "12",
+       "Name": "Pool"
+      },
+      {
+       "ID": "2",
+       "Name": "Balcony/Terrace"
+      },
+      {
+       "ID": "15",
+       "Name": "View"
+      }
+     ],
+     "CachePrice": 32.8,
+     "Counts": {
+      "Bedroom": 1,
+      "Bathroom": 1,
+      "Reviews": 1,
+      "Occupancy": 2
+     },
+     "FeatureImage": "tugela-cozy-corner-za-kimberley-bc-16161301-0.jpg",
+     "Image": {},
+     "Price": 32.8,
+     "PropertyName": "Tugela Cozy Corner",
+     "PropertySlug": "test3-4",
+     "PropertyType": "House",
+     "PropertyTypeCategoryId": "6",
+     "ReviewScore": 10,
+     "ReviewScores": {},
+     "UpdatedAt": "2026-12-09T15:50:18.771094+00:00",
+     "IsRankedImage": true,
+     "PropertyAttribute": "Family Friendly",
+     "PropertyHighlights": [
+      "Price Dropped"
+     ],
+     "PropertyHighlight": "Price Dropped",
+     "PropertyHighlightID": "5"
+    },
+    "Partner": {
+     "ID": "93004",
+     "CacheURL": "https://www.booking.com/hotel/za/tugela-cozy-corner.html?aid=affiliate_id",
+     "PropertyType": "Guest Houses",
+     "URL": "https://www.booking.com/hotel/za/tugela-cozy-corner.html?aid=affiliate_id"
+    }
+   },
+   {
+    "ID": "BC-93005",
+    "Feed": 11,
+    "Published": true,
+    "GeoInfo": {
+     "Categories": [
+      {
+       "Name": "South Africa",
+       "Slug": "south-africa",
+       "Type": "country",
+       "Display": [
+        "south-africa"
+       ],
+       "LocationID": "165"
+      },
+      {
+       "Name": "Northern Cape",
+       "Slug": "south-africa/northern-cape",
+       "Type": "state",
+       "Display": [
+        "south-africa",
+        "northern-cape"
+       ],
+       "LocationID": "6051474"
+      },
+      {
+       "Name": "Testcity3",
+       "Slug": "south-africa/northern-cape/testcity3",
+       "Type": "city",
+       "Display": [
+        "south-africa",
+        "northern-cape",
+        "testcity3"
+       ],
+       "LocationID": "900003"
+      }
+     ],
+     "City": "Kimberley",
+     "Country": "South Africa",
+     "CountryCode": "ZA",
+     "Display": "Kimberley, Northern Cape, South Africa",
+     "LocationID": "900003",
+     "Lat": "-28.756859",
+     "Lng": "24.766212",
+     "DistanceFromCenter": "1.53 km"
+    },
+    "Property": {
+     "Amenities": {
+      "1": "Air Conditioner",
+      "10": "Parking",
+      "26": "Security/Safety",
+      "3": "Bedding/Linens",
+      "37": "Guest Services",
+      "59": "Heating",
+      "7": "Internet"
+     },
+     "TopAmenities": [
+      "Parking",
+      "Air Conditioner",
+      "Internet",
+      "Bedding/Linens"
+     ],
+     "TopListedAmenities": [
+      {
+       "ID": "10",
+       "Name": "Parking"
+      },
+      {
+       "ID": "1",
+       "Name": "Air Conditioner"
+      },
+      {
+       "ID": "7",
+       "Name": "Internet"
+      },
+      {
+       "ID": "3",
+       "Name": "Bedding/Linens"
+      }
+     ],
+     "CachePrice": 54.5,
+     "Counts": {
+      "Bedroom": 1,
+      "Bathroom": 1,
+      "Reviews": 19,
+      "Occupancy": 2
+     },
+     "FeatureImage": "alice-in-wonderland-za-kimberley-bc-14987176-0.jpg",
+     "Image": {},
+     "IsStayAndPlay": true,
+     "Price": 54.5,
+     "PropertyName": "Alice in Wonderland",
+     "PropertySlug": "test3-5",
+     "PropertyType": "Apartment",
+     "PropertyTypeCategoryId": "1",
+     "ReviewScore": 9.9,
+     "ReviewScores": {},
+     "RoomSize": 322.92,
+     "UpdatedAt": "2026-11-29T04:28:17.398977+00:00",
+     "IsRankedImage": true,
+     "PropertyAttribute": "Couples Retreat"
+    },
+    "Partner": {
+     "ID": "93005",
+     "CacheURL": "https://www.booking.com/hotel/za/alice-in-wonderland.html?aid=affiliate_id",
+     "PropertyType": "Apartments",
+     "URL": "https://www.booking.com/hotel/za/alice-in-wonderland.html?aid=affiliate_id"
+    }
+   },
+   {
+    "ID": "BC-93006",
+    "Feed": 11,
+    "Published": true,
+    "GeoInfo": {
+     "Categories": [
+      {
+       "Name": "South Africa",
+       "Slug": "south-africa",
+       "Type": "country",
+       "Display": [
+        "south-africa"
+       ],
+       "LocationID": "165"
+      },
+      {
+       "Name": "Northern Cape",
+       "Slug": "south-africa/northern-cape",
+       "Type": "state",
+       "Display": [
+        "south-africa",
+        "northern-cape"
+       ],
+       "LocationID": "6051474"
+      },
+      {
+       "Name": "Testcity3",
+       "Slug": "south-africa/northern-cape/testcity3",
+       "Type": "city",
+       "Display": [
+        "south-africa",
+        "northern-cape",
+        "testcity3"
+       ],
+       "LocationID": "900003"
+      }
+     ],
+     "City": "Kimberley",
+     "Country": "South Africa",
+     "CountryCode": "ZA",
+     "Display": "Kimberley, Northern Cape, South Africa",
+     "LocationID": "900003",
+     "Lat": "-28.753753",
+     "Lng": "24.745441",
+     "DistanceFromCenter": "2.03 km"
+    },
+    "Property": {
+     "Amenities": {
+      "1": "Air Conditioner",
+      "10": "Parking",
+      "15": "View",
+      "26": "Security/Safety",
+      "5": "Child Friendly",
+      "7": "Internet"
+     },
+     "TopAmenities": [
+      "Parking",
+      "View",
+      "Air Conditioner",
+      "Internet"
+     ],
+     "TopListedAmenities": [
+      {
+       "ID": "10",
+       "Name": "Parking"
+      },
+      {
+       "ID": "15",
+       "Name": "View"
+      },
+      {
+       "ID": "1",
+       "Name": "Air Conditioner"
+      },
+      {
+       "ID": "7",
+       "Name": "Internet"
+      }
+     ],
+     "CachePrice": 45.17,
+     "Counts": {
+      "Bedroom": 1,
+      "Bathroom": 1,
+      "Reviews": 8,
+      "Occupancy": 4
+     },
+     "FeatureImage": "cronin-luxury-accomodat-za-kimberley-bc-10495466-0.jpg",
+     "Image": {},
+     "IsStayAndPlay": true,
+     "Price": 45.17,
+     "PropertyName": "Cronin Luxury Accomodation Room 2",
+     "PropertySlug": "test3-6",
+     "PropertyType": "House",
+     "PropertyTypeCategoryId": "6",
+     "ReviewScore": 9.9,
+     "ReviewScores": {},
+     "RoomSize": 269.1,
+     "StarRating": 4,
+     "UpdatedAt": "2026-04-28T13:05:13.382483+00:00",
+     "PropertyAttribute": "Free Cancellation"
+    },
+    "Partner": {
+     "ID": "93006",
+     "CacheURL": "https://www.booking.com/hotel/za/cronin-luxury-accomodation-room-2-kimberley.html?aid=affiliate_id",
+     "PropertyType": "Guest Houses",
+     "URL": "https://www.booking.com/hotel/za/cronin-luxury-accomodation-room-2-kimberley.html?aid=affiliate_id"
+    }
+   },
+   {
+    "ID": "BC-93007",
+    "Feed": 11,
+    "Published": true,
+    "GeoInfo": {
+     "Categories": [
+      {
+       "Name": "South Africa",
+       "Slug": "south-africa",
+       "Type": "country",
+       "Display": [
+        "south-africa"
+       ],
+       "LocationID": "165"
+      },
+      {
+       "Name": "Northern Cape",
+       "Slug": "south-africa/northern-cape",
+       "Type": "state",
+       "Display": [
+        "south-africa",
+        "northern-cape"
+       ],
+       "LocationID": "6051474"
+      },
+      {
+       "Name": "Testcity3",
+       "Slug": "south-africa/northern-cape/testcity3",
+       "Type": "city",
+       "Display": [
+        "south-africa",
+        "northern-cape",
+        "testcity3"
+       ],
+       "LocationID": "900003"
+      }
+     ],
+     "City": "Kimberley",
+     "Country": "South Africa",
+     "CountryCode": "ZA",
+     "Display": "Kimberley, Northern Cape, South Africa",
+     "LocationID": "900003",
+     "Lat": "-28.766743",
+     "Lng": "24.752521",
+     "DistanceFromCenter": "2.77 km"
+    },
+    "Property": {
+     "Amenities": {
+      "1": "Air Conditioner",
+      "10": "Parking",
+      "2": "Balcony/Terrace",
+      "26": "Security/Safety",
+      "3": "Bedding/Linens",
+      "37": "Guest Services",
+      "5": "Child Friendly",
+      "7": "Internet",
+      "8": "Kitchen"
+     },
+     "TopAmenities": [
+      "Parking",
+      "Balcony/Terrace",
+      "Kitchen",
+      "Air Conditioner"
+     ],
+     "TopListedAmenities": [
+      {
+       "ID": "10",
+       "Name": "Parking"
+      },
+      {
+       "ID": "2",
+       "Name": "Balcony/Terrace"
+      },
+      {
+       "ID": "8",
+       "Name": "Kitchen"
+      },
+      {
+       "ID": "1",
+       "Name": "Air Conditioner"
+      }
+     ],
+     "CachePrice": 61.31,
+     "Counts": {
+      "Bedroom": 1,
+      "Bathroom": 1,
+      "Reviews": 13,
+      "Occupancy": 2
+     },
+     "FeatureImage": "AzRT8xsWDLcQL9frPSuXFfBPP68gnzkfmgGPsxCmnowuVp_VK83QtIkP7Bd-6IIMwiROpxzZn2bnr_wA6G3uzDabsU3kTd1JTAljNkV16zh2STI0aJl4g1ry7iIoawZfN_py2TppVIXbEuxnRkV_HuOH0iZ4FBi8p8bnB44vvmukddfda0AKIcZYFAbHJiDe",
+     "Image": {},
+     "IsMonthlyStays": true,
+     "Price": 61.31,
+     "PropertyName": "Executive Suite South Fork",
+     "PropertySlug": "test3-7",
+     "PropertyType": "Apartment",
+     "PropertyTypeCategoryId": "1",
+     "ReviewScore": 9.8,
+     "ReviewScores": {},
+     "RoomSize": 1291.67,
+     "UpdatedAt": "2026-11-28T14:36:23.484364+00:00",
+     "IsRankedImage": true,
+     "LongStayFriendlyHome": true,
+     "WorkFriendlyHome": true,
+     "PropertyAttribute": "Free Cancellation"
+    },
+    "Partner": {
+     "ID": "93007",
+     "CacheURL": "https://www.booking.com/hotel/za/executive-suites-kimberley.html?aid=affiliate_id",
+     "PropertyType": "Apartments",
+     "URL": "https://www.booking.com/hotel/za/executive-suites-kimberley.html?aid=affiliate_id"
+    }
+   },
+   {
+    "ID": "BC-93008",
+    "Feed": 11,
+    "Published": true,
+    "GeoInfo": {
+     "Categories": [
+      {
+       "Name": "South Africa",
+       "Slug": "south-africa",
+       "Type": "country",
+       "Display": [
+        "south-africa"
+       ],
+       "LocationID": "165"
+      },
+      {
+       "Name": "Northern Cape",
+       "Slug": "south-africa/northern-cape",
+       "Type": "state",
+       "Display": [
+        "south-africa",
+        "northern-cape"
+       ],
+       "LocationID": "6051474"
+      },
+      {
+       "Name": "Testcity3",
+       "Slug": "south-africa/northern-cape/testcity3",
+       "Type": "city",
+       "Display": [
+        "south-africa",
+        "northern-cape",
+        "testcity3"
+       ],
+       "LocationID": "900003"
+      }
+     ],
+     "City": "Kimberley",
+     "Country": "South Africa",
+     "CountryCode": "ZA",
+     "Display": "Kimberley, Northern Cape, South Africa",
+     "LocationID": "900003",
+     "Lat": "-28.756859",
+     "Lng": "24.766212",
+     "DistanceFromCenter": "1.53 km"
+    },
+    "Property": {
+     "Amenities": {
+      "1": "Air Conditioner",
+      "10": "Parking",
+      "26": "Security/Safety",
+      "3": "Bedding/Linens",
+      "37": "Guest Services",
+      "59": "Heating",
+      "7": "Internet"
+     },
+     "TopAmenities": [
+      "Parking",
+      "Air Conditioner",
+      "Internet",
+      "Bedding/Linens"
+     ],
+     "TopListedAmenities": [
+      {
+       "ID": "10",
+       "Name": "Parking"
+      },
+      {
+       "ID": "1",
+       "Name": "Air Conditioner"
+      },
+      {
+       "ID": "7",
+       "Name": "Internet"
+      },
+      {
+       "ID": "3",
+       "Name": "Bedding/Linens"
+      }
+     ],
+     "CachePrice": 58.7,
+     "Counts": {
+      "Bedroom": 1,
+      "Bathroom": 1,
+      "Reviews": 5,
+      "Occupancy": 2
+     },
+     "FeatureImage": "AzRT8xsWDLcQL9frPSuXFfBPP68gnzkfmgGPsxCmnowuVp_VK83QtIkP7Bd-6IIMwiROpxvbn2_krv4G6G3uzIfF2Al3ot9EwKoGAWcY1VOuORLtdJRpDjnU3HuvQ3SvD_lM66hCDxZrAW1zCGK369U_3bpUFgL9JoEKi82pBNDUeZnrP8wvdRXSO0YMGRsL",
+     "Image": {},
+     "IsStayAndPlay": true,
+     "Price": 58.7,
+     "PropertyName": "Picasso Dreams",
+     "PropertySlug": "test3-8",
+     "PropertyType": "Apartment",
+     "PropertyTypeCategoryId": "1",
+     "ReviewScore": 9.8,
+     "ReviewScores": {},
+     "RoomSize": 322.92,
+     "UpdatedAt": "2026-10-10T21:30:36.176325+00:00",
+     "IsRankedImage": true,
+     "PropertyAttribute": "Couples Retreat"
+    },
+    "Partner": {
+     "ID": "93008",
+     "CacheURL": "https://www.booking.com/hotel/za/picasso-dreams.html?aid=affiliate_id",
+     "PropertyType": "Apartments",
+     "URL": "https://www.booking.com/hotel/za/picasso-dreams.html?aid=affiliate_id"
+    }
+   },
+   {
+    "ID": "BC-93009",
+    "Feed": 11,
+    "Published": true,
+    "GeoInfo": {
+     "Categories": [
+      {
+       "Name": "South Africa",
+       "Slug": "south-africa",
+       "Type": "country",
+       "Display": [
+        "south-africa"
+       ],
+       "LocationID": "165"
+      },
+      {
+       "Name": "Northern Cape",
+       "Slug": "south-africa/northern-cape",
+       "Type": "state",
+       "Display": [
+        "south-africa",
+        "northern-cape"
+       ],
+       "LocationID": "6051474"
+      },
+      {
+       "Name": "Testcity3",
+       "Slug": "south-africa/northern-cape/testcity3",
+       "Type": "city",
+       "Display": [
+        "south-africa",
+        "northern-cape",
+        "testcity3"
+       ],
+       "LocationID": "900003"
+      }
+     ],
+     "City": "Kimberley",
+     "Country": "South Africa",
+     "CountryCode": "ZA",
+     "Display": "Kimberley, Northern Cape, South Africa",
+     "LocationID": "900003",
+     "Lat": "-28.747425",
+     "Lng": "24.759922",
+     "DistanceFromCenter": "0.51 km"
+    },
+    "Property": {
+     "Amenities": {
+      "10": "Parking",
+      "26": "Security/Safety",
+      "5": "Child Friendly"
+     },
+     "TopAmenities": [
+      "Parking",
+      "Child Friendly",
+      "Security/Safety"
+     ],
+     "TopListedAmenities": [
+      {
+       "ID": "10",
+       "Name": "Parking"
+      },
+      {
+       "ID": "5",
+       "Name": "Child Friendly"
+      },
+      {
+       "ID": "26",
+       "Name": "Security/Safety"
+      }
+     ],
+     "CachePrice": 40.25,
+     "Counts": {
+      "Bedroom": 1,
+      "Bathroom": 1,
+      "Reviews": 4,
+      "Occupancy": 2
+     },
+     "FeatureImage": "belding-grace-za-kimberley-bc-14576778-0.jpg",
+     "Image": {},
+     "IsStayAndPlay": true,
+     "Price": 40.25,
+     "PropertyName": "Belding Grace",
+     "PropertySlug": "test3-9",
+     "PropertyType": "House",
+     "PropertyTypeCategoryId": "6",
+     "ReviewScore": 9.8,
+     "ReviewScores": {},
+     "RoomSize": 312.15,
+     "UpdatedAt": "2026-10-02T08:04:03.272816+00:00",
+     "IsRankedImage": true,
+     "PropertyAttribute": "Family Friendly"
+    },
+    "Partner": {
+     "ID": "93009",
+     "CacheURL": "https://www.booking.com/hotel/za/belding-grace.html?aid=affiliate_id",
+     "PropertyType": "Guest Houses",
+     "URL": "https://www.booking.com/hotel/za/belding-grace.html?aid=affiliate_id"
+    }
+   },
+   {
+    "ID": "BC-93010",
+    "Feed": 11,
+    "Published": true,
+    "GeoInfo": {
+     "Categories": [
+      {
+       "Name": "South Africa",
+       "Slug": "south-africa",
+       "Type": "country",
+       "Display": [
+        "south-africa"
+       ],
+       "LocationID": "165"
+      },
+      {
+       "Name": "Northern Cape",
+       "Slug": "south-africa/northern-cape",
+       "Type": "state",
+       "Display": [
+        "south-africa",
+        "northern-cape"
+       ],
+       "LocationID": "6051474"
+      },
+      {
+       "Name": "Testcity3",
+       "Slug": "south-africa/northern-cape/testcity3",
+       "Type": "city",
+       "Display": [
+        "south-africa",
+        "northern-cape",
+        "testcity3"
+       ],
+       "LocationID": "900003"
+      }
+     ],
+     "City": "Kimberley",
+     "Country": "South Africa",
+     "CountryCode": "ZA",
+     "Display": "Kimberley, Northern Cape, South Africa",
+     "LocationID": "900003",
+     "Lat": "-28.757328",
+     "Lng": "24.744338",
+     "DistanceFromCenter": "2.37 km"
+    },
+    "Property": {
+     "Amenities": {
+      "10": "Parking",
+      "13": "Designated Smoking Area",
+      "26": "Security/Safety",
+      "5": "Child Friendly",
+      "7": "Internet"
+     },
+     "TopAmenities": [
+      "Parking",
+      "Internet",
+      "Child Friendly",
+      "Security/Safety"
+     ],
+     "TopListedAmenities": [
+      {
+       "ID": "10",
+       "Name": "Parking"
+      },
+      {
+       "ID": "7",
+       "Name": "Internet"
+      },
+      {
+       "ID": "5",
+       "Name": "Child Friendly"
+      },
+      {
+       "ID": "26",
+       "Name": "Security/Safety"
+      }
+     ],
+     "CachePrice": 40.79,
+     "Counts": {
+      "Bedroom": 1,
+      "Bathroom": 1,
+      "Reviews": 4,
+      "Occupancy": 2
+     },
+     "FeatureImage": "AzRT8xsWDLcQL9frPSuXFfBPP68gnzkfmgGPsxCmnowuVp_VK83QtIkP7Bd-6IIMwiROphrYlWTjrvgB6G3uzPcqaS-L3P3MufffnuS2OgyiCrfkBEpmqp7zz4YIb4F8uuPEonpXwfitZYczQCbZ7u0cPUDnTYWwJLbUavgqYbs-bBPacjJD2sbgR4_4Rxkq",
+     "Image": {},
+     "Price": 40.79,
+     "PropertyName": "18 Aviva",
+     "PropertySlug": "test3-10",
+     "PropertyType": "Apartment",
+     "PropertyTypeCategoryId": "1",
+     "ReviewScore": 9.7,
+     "ReviewScores": {},
+     "RoomSize": 139.93,
+     "StarRating": 3,
+     "UpdatedAt": "2026-12-09T15:50:18.771094+00:00",
+     "IsRankedImage": true,
+     "PropertyAttribute": "Family Friendly",
+     "PropertyHighlights": [
+      "Price Dropped"
+     ],
+     "PropertyHighlight": "Price Dropped",
+     "PropertyHighlightID": "5"
+    },
+    "Partner": {
+     "ID": "93010",
+     "CacheURL": "https://www.booking.com/hotel/za/18-aviva.html?aid=affiliate_id",
+     "PropertyType": "Apartments",
+     "URL": "https://www.booking.com/hotel/za/18-aviva.html?aid=affiliate_id"
+    }
+   },
+   {
+    "ID": "BC-93011",
+    "Feed": 11,
+    "Published": true,
+    "GeoInfo": {
+     "Categories": [
+      {
+       "Name": "South Africa",
+       "Slug": "south-africa",
+       "Type": "country",
+       "Display": [
+        "south-africa"
+       ],
+       "LocationID": "165"
+      },
+      {
+       "Name": "Northern Cape",
+       "Slug": "south-africa/northern-cape",
+       "Type": "state",
+       "Display": [
+        "south-africa",
+        "northern-cape"
+       ],
+       "LocationID": "6051474"
+      },
+      {
+       "Name": "Testcity3",
+       "Slug": "south-africa/northern-cape/testcity3",
+       "Type": "city",
+       "Display": [
+        "south-africa",
+        "northern-cape",
+        "testcity3"
+       ],
+       "LocationID": "900003"
+      }
+     ],
+     "City": "Kimberley",
+     "Country": "South Africa",
+     "CountryCode": "ZA",
+     "Display": "South Africa",
+     "LocationID": "900003",
+     "Lat": "-28.747932",
+     "Lng": "24.780089",
+     "DistanceFromCenter": "1.77 km"
+    },
+    "Property": {
+     "AdultOnly": true,
+     "Amenities": {
+      "1": "Air Conditioner",
+      "10": "Parking",
+      "13": "Designated Smoking Area",
+      "15": "View",
+      "2": "Balcony/Terrace",
+      "24": "Accessibility",
+      "26": "Security/Safety",
+      "29": "Sports/Activities",
+      "3": "Bedding/Linens",
+      "37": "Guest Services",
+      "40": "Barbecue/Outdoor Cooking",
+      "59": "Heating",
+      "7": "Internet",
+      "8": "Kitchen",
+      "9": "Laundry"
+     },
+     "TopAmenities": [
+      "Parking",
+      "Balcony/Terrace",
+      "View",
+      "Kitchen"
+     ],
+     "TopListedAmenities": [
+      {
+       "ID": "10",
+       "Name": "Parking"
+      },
+      {
+       "ID": "2",
+       "Name": "Balcony/Terrace"
+      },
+      {
+       "ID": "15",
+       "Name": "View"
+      },
+      {
+       "ID": "8",
+       "Name": "Kitchen"
+      }
+     ],
+     "CachePrice": 55.23,
+     "Counts": {
+      "Bedroom": 2,
+      "Bathroom": 2,
+      "Reviews": 276,
+      "Occupancy": 4
+     },
+     "EcoFriendly": true,
+     "FeatureImage": "egerton-overnight-stay-za-kimberley-bc-9785521-0.jpg",
+     "Image": {},
+     "Price": 55.23,
+     "PropertyName": "Egerton Overnight & Stay",
+     "PropertySlug": "test3-11",
+     "PropertyType": "Apartment",
+     "PropertyTypeCategoryId": "1",
+     "ReviewScore": 9.6,
+     "ReviewScores": {},
+     "RoomSize": 441.32,
+     "StarRating": 4,
+     "UpdatedAt": "2026-12-09T15:50:18.771094+00:00",
+     "IsRankedImage": true,
+     "PropertyAttribute": "Free Cancellation",
+     "PropertyHighlights": [
+      "Highly Rated"
+     ],
+     "PropertyHighlight": "Highly Rated",
+     "PropertyHighlightID": "3"
+    },
+    "Partner": {
+     "ID": "93011",
+     "CacheURL": "https://www.booking.com/hotel/za/lindisfarne-overnight-kimberley1.html?aid=affiliate_id",
+     "PropertyType": "Apartments",
+     "URL": "https://www.booking.com/hotel/za/lindisfarne-overnight-kimberley1.html?aid=affiliate_id"
+    }
+   },
+   {
+    "ID": "BC-93012",
+    "Feed": 11,
+    "Published": true,
+    "GeoInfo": {
+     "Categories": [
+      {
+       "Name": "South Africa",
+       "Slug": "south-africa",
+       "Type": "country",
+       "Display": [
+        "south-africa"
+       ],
+       "LocationID": "165"
+      },
+      {
+       "Name": "Northern Cape",
+       "Slug": "south-africa/northern-cape",
+       "Type": "state",
+       "Display": [
+        "south-africa",
+        "northern-cape"
+       ],
+       "LocationID": "6051474"
+      },
+      {
+       "Name": "Testcity3",
+       "Slug": "south-africa/northern-cape/testcity3",
+       "Type": "city",
+       "Display": [
+        "south-africa",
+        "northern-cape",
+        "testcity3"
+       ],
+       "LocationID": "900003"
+      }
+     ],
+     "City": "Kimberley",
+     "Country": "South Africa",
+     "CountryCode": "ZA",
+     "Display": "South Africa",
+     "LocationID": "900003",
+     "Lat": "-28.754471",
+     "Lng": "24.768986",
+     "DistanceFromCenter": "1.37 km"
+    },
+    "Property": {
+     "Amenities": {
+      "1": "Air Conditioner",
+      "10": "Parking",
+      "12": "Pool",
+      "15": "View",
+      "2": "Balcony/Terrace",
+      "26": "Security/Safety",
+      "29": "Sports/Activities",
+      "37": "Guest Services",
+      "38": "Entertainment",
+      "40": "Barbecue/Outdoor Cooking",
+      "5": "Child Friendly",
+      "7": "Internet"
+     },
+     "TopAmenities": [
+      "Parking",
+      "Pool",
+      "Balcony/Terrace",
+      "View"
+     ],
+     "TopListedAmenities": [
+      {
+       "ID": "10",
+       "Name": "Parking"
+      },
+      {
+       "ID": "12",
+       "Name": "Pool"
+      },
+      {
+       "ID": "2",
+       "Name": "Balcony/Terrace"
+      },
+      {
+       "ID": "15",
+       "Name": "View"
+      }
+     ],
+     "CachePrice": 72.08,
+     "Counts": {
+      "Bedroom": 8,
+      "Bathroom": 4,
+      "Reviews": 185,
+      "Occupancy": 10
+     },
+     "FeatureImage": "75-on-milner-lodge-za-kimberley-bc-8258890-0.jpg",
+     "Image": {},
+     "IsProfessionallyManaged": true,
+     "Price": 72.08,
+     "PropertyName": "75 on Milner Lodge",
+     "PropertySlug": "test3-12",
+     "PropertyType": "House",
+     "PropertyTypeCategoryId": "6",
+     "ReviewScore": 9.6,
+     "ReviewScores": {},
+     "RoomSize": 417.11,
+     "StarRating": 4,
+     "UpdatedAt": "2026-12-09T15:50:18.771094+00:00",
+     "IsRankedImage": true,
+     "PropertyAttribute": "Ocean View",
+     "PropertyHighlights": [
+      "Highly Rated"
+     ],
+     "PropertyHighlight": "Highly Rated",
+     "PropertyHighlightID": "3"
+    },
+    "Partner": {
+     "ID": "93012",
+     "CacheURL": "https://www.booking.com/hotel/za/75-on-milner-lodge-kimberley.html?aid=affiliate_id",
+     "PropertyType": "Guest Houses",
+     "URL": "https://www.booking.com/hotel/za/75-on-milner-lodge-kimberley.html?aid=affiliate_id"
+    }
+   },
+   {
+    "ID": "BC-93013",
+    "Feed": 11,
+    "Published": true,
+    "GeoInfo": {
+     "Categories": [
+      {
+       "Name": "South Africa",
+       "Slug": "south-africa",
+       "Type": "country",
+       "Display": [
+        "south-africa"
+       ],
+       "LocationID": "165"
+      },
+      {
+       "Name": "Northern Cape",
+       "Slug": "south-africa/northern-cape",
+       "Type": "state",
+       "Display": [
+        "south-africa",
+        "northern-cape"
+       ],
+       "LocationID": "6051474"
+      },
+      {
+       "Name": "Testcity3",
+       "Slug": "south-africa/northern-cape/testcity3",
+       "Type": "city",
+       "Display": [
+        "south-africa",
+        "northern-cape",
+        "testcity3"
+       ],
+       "LocationID": "900003"
+      }
+     ],
+     "City": "Kimberley",
+     "Country": "South Africa",
+     "CountryCode": "ZA",
+     "Display": "Kimberley, Northern Cape, South Africa",
+     "LocationID": "900003",
+     "Lat": "-28.76627",
+     "Lng": "24.738883",
+     "DistanceFromCenter": "3.43 km"
+    },
+    "Property": {
+     "Amenities": {
+      "1": "Air Conditioner",
+      "10": "Parking",
+      "15": "View",
+      "26": "Security/Safety",
+      "40": "Barbecue/Outdoor Cooking",
+      "5": "Child Friendly",
+      "7": "Internet"
+     },
+     "TopAmenities": [
+      "Parking",
+      "View",
+      "Air Conditioner",
+      "Internet"
+     ],
+     "TopListedAmenities": [
+      {
+       "ID": "10",
+       "Name": "Parking"
+      },
+      {
+       "ID": "15",
+       "Name": "View"
+      },
+      {
+       "ID": "1",
+       "Name": "Air Conditioner"
+      },
+      {
+       "ID": "7",
+       "Name": "Internet"
+      }
+     ],
+     "CachePrice": 143.46,
+     "Counts": {
+      "Bedroom": 3,
+      "Bathroom": 3,
+      "Reviews": 172,
+      "Occupancy": 5
+     },
+     "FeatureImage": "gariep-airbnb-kimberley-za-kimberley-bc-11155604-0.jpg",
+     "Image": {},
+     "IsMonthlyStays": true,
+     "Price": 143.46,
+     "PropertyName": "Gariep Airbnb Kimberley",
+     "PropertySlug": "test3-13",
+     "PropertyType": "Apartment",
+     "PropertyTypeCategoryId": "1",
+     "ReviewScore": 9.6,
+     "ReviewScores": {},
+     "RoomSize": 193.75,
+     "StarRating": 4,
+     "UpdatedAt": "2026-12-09T15:50:18.771094+00:00",
+     "IsRankedImage": true,
+     "LongStayFriendlyHome": true,
+     "WorkFriendlyHome": true,
+     "PropertyAttribute": "Free Cancellation",
+     "PropertyHighlights": [
+      "Highly Rated"
+     ],
+     "PropertyHighlight": "Highly Rated",
+     "PropertyHighlightID": "3"
+    },
+    "Partner": {
+     "ID": "93013",
+     "CacheURL": "https://www.booking.com/hotel/za/gariep-airbnb-kimberley.html?aid=affiliate_id",
+     "PropertyType": "Apartments",
+     "URL": "https://www.booking.com/hotel/za/gariep-airbnb-kimberley.html?aid=affiliate_id"
+    }
+   },
+   {
+    "ID": "BC-93014",
+    "Feed": 11,
+    "Published": true,
+    "GeoInfo": {
+     "Categories": [
+      {
+       "Name": "South Africa",
+       "Slug": "south-africa",
+       "Type": "country",
+       "Display": [
+        "south-africa"
+       ],
+       "LocationID": "165"
+      },
+      {
+       "Name": "Northern Cape",
+       "Slug": "south-africa/northern-cape",
+       "Type": "state",
+       "Display": [
+        "south-africa",
+        "northern-cape"
+       ],
+       "LocationID": "6051474"
+      },
+      {
+       "Name": "Testcity3",
+       "Slug": "south-africa/northern-cape/testcity3",
+       "Type": "city",
+       "Display": [
+        "south-africa",
+        "northern-cape",
+        "testcity3"
+       ],
+       "LocationID": "900003"
+      }
+     ],
+     "City": "Kimberley",
+     "Country": "South Africa",
+     "CountryCode": "ZA",
+     "Display": "Kimberley, Northern Cape, South Africa",
+     "LocationID": "900003",
+     "Lat": "-28.762555",
+     "Lng": "24.763064",
+     "DistanceFromCenter": "2.12 km"
+    },
+    "Property": {
+     "Amenities": {
+      "1": "Air Conditioner",
+      "10": "Parking",
+      "15": "View",
+      "26": "Security/Safety",
+      "5": "Child Friendly",
+      "7": "Internet"
+     },
+     "TopAmenities": [
+      "Parking",
+      "View",
+      "Air Conditioner",
+      "Internet"
+     ],
+     "TopListedAmenities": [
+      {
+       "ID": "10",
+       "Name": "Parking"
+      },
+      {
+       "ID": "15",
+       "Name": "View"
+      },
+      {
+       "ID": "1",
+       "Name": "Air Conditioner"
+      },
+      {
+       "ID": "7",
+       "Name": "Internet"
+      }
+     ],
+     "CachePrice": 98.92,
+     "Counts": {
+      "Bedroom": 2,
+      "Bathroom": 1,
+      "Reviews": 15,
+      "Occupancy": 35
+     },
+     "FeatureImage": "AzRT8xsWDLcQL9frPSuXFfBPP68gnzkfmgGPsxCmnowuVp_VK83QtIkP7Bd-6IIMwiROpx7elWfjq_sB6G3uzIktDG-CD9_Exbx2TSNV86jIO1Z-XhH1paIN5R8wkqrJB5LRxK7x_dTeMtu7JDnetuuNgbdR3TICqPnRZ4vJ73swcfj1AfysrB48TheGcUgi",
+     "Image": {},
+     "Price": 98.92,
+     "PropertyName": "Lenmed Prime Spot",
+     "PropertySlug": "test3-14",
+     "PropertyType": "Apartment",
+     "PropertyTypeCategoryId": "1",
+     "ReviewScore": 9.6,
+     "ReviewScores": {},
+     "UpdatedAt": "2026-11-10T15:49:28.231507+00:00",
+     "IsRankedImage": true,
+     "PropertyAttribute": "Free Cancellation"
+    },
+    "Partner": {
+     "ID": "93014",
+     "CacheURL": "https://www.booking.com/hotel/za/the-awesome-stay.html?aid=affiliate_id",
+     "PropertyType": "Apartments",
+     "URL": "https://www.booking.com/hotel/za/the-awesome-stay.html?aid=affiliate_id"
+    }
+   },
+   {
+    "ID": "BC-93015",
+    "Feed": 11,
+    "Published": true,
+    "GeoInfo": {
+     "Categories": [
+      {
+       "Name": "South Africa",
+       "Slug": "south-africa",
+       "Type": "country",
+       "Display": [
+        "south-africa"
+       ],
+       "LocationID": "165"
+      },
+      {
+       "Name": "Northern Cape",
+       "Slug": "south-africa/northern-cape",
+       "Type": "state",
+       "Display": [
+        "south-africa",
+        "northern-cape"
+       ],
+       "LocationID": "6051474"
+      },
+      {
+       "Name": "Testcity3",
+       "Slug": "south-africa/northern-cape/testcity3",
+       "Type": "city",
+       "Display": [
+        "south-africa",
+        "northern-cape",
+        "testcity3"
+       ],
+       "LocationID": "900003"
+      }
+     ],
+     "City": "Kimberley",
+     "Country": "South Africa",
+     "CountryCode": "ZA",
+     "Display": "Kimberley, Northern Cape, South Africa",
+     "LocationID": "900003",
+     "Lat": "-28.758646",
+     "Lng": "24.736651",
+     "DistanceFromCenter": "3.04 km"
+    },
+    "Property": {
+     "Amenities": {
+      "10": "Parking",
+      "12": "Pool",
+      "15": "View",
+      "17": "Private Pool",
+      "2": "Balcony/Terrace",
+      "26": "Security/Safety",
+      "33": "Fireplace",
+      "34": "Restaurant",
+      "37": "Guest Services",
+      "4": "Breakfast",
+      "5": "Child Friendly",
+      "7": "Internet",
+      "9": "Laundry"
+     },
+     "TopAmenities": [
+      "Private Pool",
+      "Breakfast",
+      "Parking",
+      "Pool"
+     ],
+     "TopListedAmenities": [
+      {
+       "ID": "17",
+       "Name": "Private Pool"
+      },
+      {
+       "ID": "4",
+       "Name": "Breakfast"
+      },
+      {
+       "ID": "10",
+       "Name": "Parking"
+      },
+      {
+       "ID": "12",
+       "Name": "Pool"
+      }
+     ],
+     "CachePrice": 80.74,
+     "Counts": {
+      "Bedroom": 2,
+      "Bathroom": 2,
+      "Reviews": 5,
+      "Occupancy": 6
+     },
+     "FeatureImage": "AzRT8xsWDLcQL9frPSuXFfBPP68gnzkfmgGPsxCmnowuVp_VK83QtIkP7Bd-6IIMwiROphzclm7lrvkJ6G3uzDjsDyhPN0QYSTXcMUzCQwIjclZEjT6E2uiw16SA5Wp-m5KwPwEDSNqZq3zQOnMVYVEcer_A7QgPlJX6WKn07U5Cdyd-s0KbYqZA4Docjb4y",
+     "Image": {},
+     "Price": 80.74,
+     "PropertyName": "The Bed",
+     "PropertySlug": "test3-15",
+     "PropertyType": "Apartment",
+     "PropertyTypeCategoryId": "1",
+     "ReviewScore": 9.6,
+     "ReviewScores": {},
+     "RoomSize": 807.3,
+     "UpdatedAt": "2026-11-28T17:34:59.821619+00:00",
+     "IsRankedImage": true,
+     "PropertyAttribute": "Family Friendly"
+    },
+    "Partner": {
+     "ID": "93015",
+     "CacheURL": "https://www.booking.com/hotel/za/the-bed-kimberley.html?aid=affiliate_id",
+     "PropertyType": "Apartments",
+     "URL": "https://www.booking.com/hotel/za/the-bed-kimberley.html?aid=affiliate_id"
+    }
+   },
+   {
+    "ID": "BC-93016",
+    "Feed": 11,
+    "Published": true,
+    "GeoInfo": {
+     "Categories": [
+      {
+       "Name": "South Africa",
+       "Slug": "south-africa",
+       "Type": "country",
+       "Display": [
+        "south-africa"
+       ],
+       "LocationID": "165"
+      },
+      {
+       "Name": "Northern Cape",
+       "Slug": "south-africa/northern-cape",
+       "Type": "state",
+       "Display": [
+        "south-africa",
+        "northern-cape"
+       ],
+       "LocationID": "6051474"
+      },
+      {
+       "Name": "Testcity3",
+       "Slug": "south-africa/northern-cape/testcity3",
+       "Type": "city",
+       "Display": [
+        "south-africa",
+        "northern-cape",
+        "testcity3"
+       ],
+       "LocationID": "900003"
+      }
+     ],
+     "City": "Kimberley",
+     "Country": "South Africa",
+     "CountryCode": "ZA",
+     "Display": "South Africa",
+     "LocationID": "900003",
+     "Lat": "-28.76279",
+     "Lng": "24.76186",
+     "DistanceFromCenter": "2.14 km"
+    },
+    "Property": {
+     "Amenities": {
+      "1": "Air Conditioner",
+      "10": "Parking",
+      "12": "Pool",
+      "13": "Designated Smoking Area",
+      "14": "TV",
+      "15": "View",
+      "2": "Balcony/Terrace",
+      "24": "Accessibility",
+      "26": "Security/Safety",
+      "29": "Sports/Activities",
+      "34": "Restaurant",
+      "37": "Guest Services",
+      "38": "Entertainment",
+      "40": "Barbecue/Outdoor Cooking",
+      "5": "Child Friendly",
+      "59": "Heating",
+      "7": "Internet",
+      "9": "Laundry"
+     },
+     "TopAmenities": [
+      "Parking",
+      "Pool",
+      "Balcony/Terrace",
+      "View"
+     ],
+     "TopListedAmenities": [
+      {
+       "ID": "10",
+       "Name": "Parking"
+      },
+      {
+       "ID": "12",
+       "Name": "Pool"
+      },
+      {
+       "ID": "2",
+       "Name": "Balcony/Terrace"
+      },
+      {
+       "ID": "15",
+       "Name": "View"
+      }
+     ],
+     "CachePrice": 50.21,
+     "Counts": {
+      "Bedroom": 4,
+      "Bathroom": 4,
+      "Reviews": 57,
+      "Occupancy": 9
+     },
+     "EcoFriendly": true,
+     "FeatureImage": "the-retreat-guesthouse-za-kimberley-bc-5897053-0.jpg",
+     "Image": {},
+     "IsStayAndPlay": true,
+     "IsProfessionallyManaged": true,
+     "Price": 50.21,
+     "PropertyName": "The Retreat Guesthouse",
+     "PropertySlug": "test3-16",
+     "PropertyType": "House",
+     "PropertyTypeCategoryId": "6",
+     "ReviewScore": 9.5,
+     "ReviewScores": {},
+     "RoomSize": 417.1,
+     "StarRating": 4,
+     "UpdatedAt": "2026-12-09T15:50:18.771094+00:00",
+     "IsRankedImage": true,
+     "PropertyAttribute": "Family Friendly",
+     "PropertyHighlights": [
+      "Highly Rated"
+     ],
+     "PropertyHighlight": "Highly Rated",
+     "PropertyHighlightID": "3"
+    },
+    "Partner": {
+     "ID": "93016",
+     "CacheURL": "https://www.booking.com/hotel/za/the-retreat-guest-house.html?aid=affiliate_id",
+     "PropertyType": "Guest Houses",
+     "URL": "https://www.booking.com/hotel/za/the-retreat-guest-house.html?aid=affiliate_id"
+    }
+   },
+   {
+    "ID": "BC-93017",
+    "Feed": 11,
+    "Published": true,
+    "GeoInfo": {
+     "Categories": [
+      {
+       "Name": "South Africa",
+       "Slug": "south-africa",
+       "Type": "country",
+       "Display": [
+        "south-africa"
+       ],
+       "LocationID": "165"
+      },
+      {
+       "Name": "Northern Cape",
+       "Slug": "south-africa/northern-cape",
+       "Type": "state",
+       "Display": [
+        "south-africa",
+        "northern-cape"
+       ],
+       "LocationID": "6051474"
+      },
+      {
+       "Name": "Testcity3",
+       "Slug": "south-africa/northern-cape/testcity3",
+       "Type": "city",
+       "Display": [
+        "south-africa",
+        "northern-cape",
+        "testcity3"
+       ],
+       "LocationID": "900003"
+      }
+     ],
+     "City": "Kimberley",
+     "Country": "South Africa",
+     "CountryCode": "ZA",
+     "Display": "Kimberley, Northern Cape, South Africa",
+     "LocationID": "900003",
+     "Lat": "-28.751174",
+     "Lng": "24.759488",
+     "DistanceFromCenter": "0.92 km"
+    },
+    "Property": {
+     "Amenities": {
+      "10": "Parking",
+      "15": "View",
+      "26": "Security/Safety",
+      "5": "Child Friendly",
+      "7": "Internet"
+     },
+     "TopAmenities": [
+      "Parking",
+      "View",
+      "Internet",
+      "Child Friendly"
+     ],
+     "TopListedAmenities": [
+      {
+       "ID": "10",
+       "Name": "Parking"
+      },
+      {
+       "ID": "15",
+       "Name": "View"
+      },
+      {
+       "ID": "7",
+       "Name": "Internet"
+      },
+      {
+       "ID": "5",
+       "Name": "Child Friendly"
+      }
+     ],
+     "CachePrice": 37.2,
+     "Counts": {
+      "Bedroom": 1,
+      "Bathroom": 1,
+      "Reviews": 36,
+      "Occupancy": 3
+     },
+     "FeatureImage": "casa-bella-home-za-kimberley-bc-14088775-0.jpg",
+     "Image": {},
+     "Price": 37.2,
+     "PropertyName": "Casa Bella Home",
+     "PropertySlug": "test3-17",
+     "PropertyType": "House",
+     "PropertyTypeCategoryId": "6",
+     "ReviewScore": 9.5,
+     "ReviewScores": {},
+     "RoomSize": 312.15,
+     "StarRating": 3,
+     "UpdatedAt": "2026-11-10T15:07:13.598412+00:00",
+     "IsRankedImage": true,
+     "PropertyAttribute": "Free Cancellation"
+    },
+    "Partner": {
+     "ID": "93017",
+     "CacheURL": "https://www.booking.com/hotel/za/casa-bella-home.html?aid=affiliate_id",
+     "PropertyType": "Guest Houses",
+     "URL": "https://www.booking.com/hotel/za/casa-bella-home.html?aid=affiliate_id"
+    }
+   },
+   {
+    "ID": "BC-93018",
+    "Feed": 11,
+    "Published": true,
+    "GeoInfo": {
+     "Categories": [
+      {
+       "Name": "South Africa",
+       "Slug": "south-africa",
+       "Type": "country",
+       "Display": [
+        "south-africa"
+       ],
+       "LocationID": "165"
+      },
+      {
+       "Name": "Northern Cape",
+       "Slug": "south-africa/northern-cape",
+       "Type": "state",
+       "Display": [
+        "south-africa",
+        "northern-cape"
+       ],
+       "LocationID": "6051474"
+      },
+      {
+       "Name": "Testcity3",
+       "Slug": "south-africa/northern-cape/testcity3",
+       "Type": "city",
+       "Display": [
+        "south-africa",
+        "northern-cape",
+        "testcity3"
+       ],
+       "LocationID": "900003"
+      }
+     ],
+     "City": "Kimberley",
+     "Country": "South Africa",
+     "CountryCode": "ZA",
+     "Display": "Kimberley, Northern Cape, South Africa",
+     "LocationID": "900003",
+     "Lat": "-28.758104",
+     "Lng": "24.735375",
+     "DistanceFromCenter": "3.12 km"
+    },
+    "Property": {
+     "Amenities": {
+      "10": "Parking",
+      "2": "Balcony/Terrace",
+      "26": "Security/Safety",
+      "3": "Bedding/Linens",
+      "37": "Guest Services",
+      "5": "Child Friendly",
+      "7": "Internet"
+     },
+     "TopAmenities": [
+      "Parking",
+      "Balcony/Terrace",
+      "Internet",
+      "Child Friendly"
+     ],
+     "TopListedAmenities": [
+      {
+       "ID": "10",
+       "Name": "Parking"
+      },
+      {
+       "ID": "2",
+       "Name": "Balcony/Terrace"
+      },
+      {
+       "ID": "7",
+       "Name": "Internet"
+      },
+      {
+       "ID": "5",
+       "Name": "Child Friendly"
+      }
+     ],
+     "CachePrice": 41.79,
+     "Counts": {
+      "Bedroom": 2,
+      "Bathroom": 2,
+      "Reviews": 11,
+      "Occupancy": 5
+     },
+     "FeatureImage": "tuis-za-kimberley-bc-14188658-0.jpg",
+     "Image": {},
+     "Price": 41.79,
+     "PropertyName": "Tuis",
+     "PropertySlug": "test3-18",
+     "PropertyType": "Apartment",
+     "PropertyTypeCategoryId": "1",
+     "ReviewScore": 9.5,
+     "ReviewScores": {},
+     "RoomSize": 193.75,
+     "StarRating": 3,
+     "UpdatedAt": "2026-10-10T21:28:41.670453+00:00",
+     "IsRankedImage": true,
+     "PropertyAttribute": "Free Cancellation"
+    },
+    "Partner": {
+     "ID": "93018",
+     "CacheURL": "https://www.booking.com/hotel/za/tuis.html?aid=affiliate_id",
+     "PropertyType": "Apartments",
+     "URL": "https://www.booking.com/hotel/za/tuis.html?aid=affiliate_id"
+    }
+   },
+   {
+    "ID": "BC-93019",
+    "Feed": 11,
+    "Published": true,
+    "GeoInfo": {
+     "Categories": [
+      {
+       "Name": "South Africa",
+       "Slug": "south-africa",
+       "Type": "country",
+       "Display": [
+        "south-africa"
+       ],
+       "LocationID": "165"
+      },
+      {
+       "Name": "Northern Cape",
+       "Slug": "south-africa/northern-cape",
+       "Type": "state",
+       "Display": [
+        "south-africa",
+        "northern-cape"
+       ],
+       "LocationID": "6051474"
+      },
+      {
+       "Name": "Testcity3",
+       "Slug": "south-africa/northern-cape/testcity3",
+       "Type": "city",
+       "Display": [
+        "south-africa",
+        "northern-cape",
+        "testcity3"
+       ],
+       "LocationID": "900003"
+      }
+     ],
+     "City": "Kimberley",
+     "Country": "South Africa",
+     "CountryCode": "ZA",
+     "Display": "Kimberley, Northern Cape, South Africa",
+     "LocationID": "900003",
+     "Lat": "-28.762555",
+     "Lng": "24.763064",
+     "DistanceFromCenter": "2.12 km"
+    },
+    "Property": {
+     "Amenities": {
+      "1": "Air Conditioner",
+      "10": "Parking",
+      "26": "Security/Safety",
+      "5": "Child Friendly",
+      "7": "Internet"
+     },
+     "TopAmenities": [
+      "Parking",
+      "Air Conditioner",
+      "Internet",
+      "Child Friendly"
+     ],
+     "TopListedAmenities": [
+      {
+       "ID": "10",
+       "Name": "Parking"
+      },
+      {
+       "ID": "1",
+       "Name": "Air Conditioner"
+      },
+      {
+       "ID": "7",
+       "Name": "Internet"
+      },
+      {
+       "ID": "5",
+       "Name": "Child Friendly"
+      }
+     ],
+     "CachePrice": 41.51,
+     "Counts": {
+      "Bedroom": 1,
+      "Bathroom": 1,
+      "Reviews": 10,
+      "Occupancy": 2
+     },
+     "FeatureImage": "AzRT8xsWDLcQL9frPSuXFfBPP68gnzkfmgGPsxCmnowuVp_VK83QtIkP7Bd-6IIMwiROpx7alm_kq_4I6G3uzPCtGQXYGJ2SDnvPRMUl2_-JisRRXFRBbXeo492DaNB76qxVBDsZeALu5kjk33uUIAkQ2qNV_jM0t4aWGqFZ9fxFBXwNmaDj7sLTPFnBFKTf",
+     "Image": {},
+     "Price": 41.51,
+     "PropertyName": "The Reset Spot",
+     "PropertySlug": "test3-19",
+     "PropertyType": "Apartment",
+     "PropertyTypeCategoryId": "1",
+     "ReviewScore": 9.5,
+     "ReviewScores": {},
+     "UpdatedAt": "2026-10-02T05:39:18.903159+00:00",
+     "IsRankedImage": true,
+     "PropertyAttribute": "Free Cancellation"
+    },
+    "Partner": {
+     "ID": "93019",
+     "CacheURL": "https://www.booking.com/hotel/za/the-reset-spot.html?aid=affiliate_id",
+     "PropertyType": "Apartments",
+     "URL": "https://www.booking.com/hotel/za/the-reset-spot.html?aid=affiliate_id"
+    }
+   },
+   {
+    "ID": "BC-93020",
+    "Feed": 11,
+    "Published": true,
+    "GeoInfo": {
+     "Categories": [
+      {
+       "Name": "South Africa",
+       "Slug": "south-africa",
+       "Type": "country",
+       "Display": [
+        "south-africa"
+       ],
+       "LocationID": "165"
+      },
+      {
+       "Name": "Northern Cape",
+       "Slug": "south-africa/northern-cape",
+       "Type": "state",
+       "Display": [
+        "south-africa",
+        "northern-cape"
+       ],
+       "LocationID": "6051474"
+      },
+      {
+       "Name": "Testcity3",
+       "Slug": "south-africa/northern-cape/testcity3",
+       "Type": "city",
+       "Display": [
+        "south-africa",
+        "northern-cape",
+        "testcity3"
+       ],
+       "LocationID": "900003"
+      }
+     ],
+     "City": "Kimberley",
+     "Country": "South Africa",
+     "CountryCode": "ZA",
+     "Display": "Kimberley, Northern Cape, South Africa",
+     "LocationID": "900003",
+     "Lat": "-28.745603",
+     "Lng": "24.743625",
+     "DistanceFromCenter": "1.87 km"
+    },
+    "Property": {
+     "Amenities": {
+      "10": "Parking",
+      "26": "Security/Safety",
+      "37": "Guest Services",
+      "5": "Child Friendly",
+      "7": "Internet"
+     },
+     "TopAmenities": [
+      "Parking",
+      "Internet",
+      "Child Friendly",
+      "Security/Safety"
+     ],
+     "TopListedAmenities": [
+      {
+       "ID": "10",
+       "Name": "Parking"
+      },
+      {
+       "ID": "7",
+       "Name": "Internet"
+      },
+      {
+       "ID": "5",
+       "Name": "Child Friendly"
+      },
+      {
+       "ID": "26",
+       "Name": "Security/Safety"
+      }
+     ],
+     "CachePrice": 36.14,
+     "Counts": {
+      "Bedroom": 1,
+      "Bathroom": 1,
+      "Reviews": 4,
+      "Occupancy": 4
+     },
+     "FeatureImage": "pebbie-s-place-guest-ap-za-kimberley-bc-17562835-0.jpg",
+     "Image": {},
+     "Price": 36.14,
+     "PropertyName": "Pebbie's Place- Guest Apartments",
+     "PropertySlug": "test3-20",
+     "PropertyType": "House",
+     "PropertyTypeCategoryId": "6",
+     "ReviewScore": 9.5,
+     "ReviewScores": {},
+     "RoomSize": 592.02,
+     "UpdatedAt": "2026-12-06T10:47:54.456206+00:00",
+     "IsRankedImage": true,
+     "PropertyAttribute": "Family Friendly"
+    },
+    "Partner": {
+     "ID": "93020",
+     "CacheURL": "https://www.booking.com/hotel/za/the-keep.html?aid=affiliate_id",
+     "PropertyType": "Guest Houses",
+     "URL": "https://www.booking.com/hotel/za/the-keep.html?aid=affiliate_id"
+    }
+   },
+   {
+    "ID": "BC-93021",
+    "Feed": 11,
+    "Published": true,
+    "GeoInfo": {
+     "Categories": [
+      {
+       "Name": "South Africa",
+       "Slug": "south-africa",
+       "Type": "country",
+       "Display": [
+        "south-africa"
+       ],
+       "LocationID": "165"
+      },
+      {
+       "Name": "Northern Cape",
+       "Slug": "south-africa/northern-cape",
+       "Type": "state",
+       "Display": [
+        "south-africa",
+        "northern-cape"
+       ],
+       "LocationID": "6051474"
+      },
+      {
+       "Name": "Testcity3",
+       "Slug": "south-africa/northern-cape/testcity3",
+       "Type": "city",
+       "Display": [
+        "south-africa",
+        "northern-cape",
+        "testcity3"
+       ],
+       "LocationID": "900003"
+      }
+     ],
+     "City": "Kimberley",
+     "Country": "South Africa",
+     "CountryCode": "ZA",
+     "Display": "Kimberley, Northern Cape, South Africa",
+     "LocationID": "900003",
+     "Lat": "-28.703757",
+     "Lng": "24.749475",
+     "DistanceFromCenter": "4.59 km"
+    },
+    "Property": {
+     "Amenities": {
+      "1": "Air Conditioner",
+      "10": "Parking",
+      "26": "Security/Safety",
+      "5": "Child Friendly"
+     },
+     "TopAmenities": [
+      "Parking",
+      "Air Conditioner",
+      "Child Friendly",
+      "Security/Safety"
+     ],
+     "TopListedAmenities": [
+      {
+       "ID": "10",
+       "Name": "Parking"
+      },
+      {
+       "ID": "1",
+       "Name": "Air Conditioner"
+      },
+      {
+       "ID": "5",
+       "Name": "Child Friendly"
+      },
+      {
+       "ID": "26",
+       "Name": "Security/Safety"
+      }
+     ],
+     "CachePrice": 34.06,
+     "Counts": {
+      "Bedroom": 1,
+      "Bathroom": 1,
+      "Reviews": 4,
+      "Occupancy": 2
+     },
+     "FeatureImage": "lutheran-guesthouse-za-kimberley-bc-16570138-0.jpg",
+     "Image": {},
+     "IsStayAndPlay": true,
+     "Price": 34.06,
+     "PropertyName": "Lutheran Guesthouse",
+     "PropertySlug": "test3-21",
+     "PropertyType": "Apartment",
+     "PropertyTypeCategoryId": "1",
+     "ReviewScore": 9.5,
+     "ReviewScores": {},
+     "UpdatedAt": "2026-11-28T08:28:53.631776+00:00",
+     "IsRankedImage": true,
+     "PropertyAttribute": "Family Friendly"
+    },
+    "Partner": {
+     "ID": "93021",
+     "CacheURL": "https://www.booking.com/hotel/za/lutheran-guesthouse.html?aid=affiliate_id",
+     "PropertyType": "Apartments",
+     "URL": "https://www.booking.com/hotel/za/lutheran-guesthouse.html?aid=affiliate_id"
+    }
+   },
+   {
+    "ID": "BC-93022",
+    "Feed": 11,
+    "Published": true,
+    "GeoInfo": {
+     "Categories": [
+      {
+       "Name": "South Africa",
+       "Slug": "south-africa",
+       "Type": "country",
+       "Display": [
+        "south-africa"
+       ],
+       "LocationID": "165"
+      },
+      {
+       "Name": "Northern Cape",
+       "Slug": "south-africa/northern-cape",
+       "Type": "state",
+       "Display": [
+        "south-africa",
+        "northern-cape"
+       ],
+       "LocationID": "6051474"
+      },
+      {
+       "Name": "Testcity3",
+       "Slug": "south-africa/northern-cape/testcity3",
+       "Type": "city",
+       "Display": [
+        "south-africa",
+        "northern-cape",
+        "testcity3"
+       ],
+       "LocationID": "900003"
+      }
+     ],
+     "City": "Kimberley",
+     "Country": "South Africa",
+     "CountryCode": "ZA",
+     "Display": "Kimberley, Northern Cape, South Africa",
+     "LocationID": "900003",
+     "Lat": "-28.74716",
+     "Lng": "24.732521",
+     "DistanceFromCenter": "2.98 km"
+    },
+    "Property": {
+     "Amenities": {
+      "10": "Parking",
+      "11": "Pet Friendly",
+      "13": "Designated Smoking Area",
+      "26": "Security/Safety",
+      "3": "Bedding/Linens",
+      "37": "Guest Services",
+      "59": "Heating",
+      "7": "Internet",
+      "8": "Kitchen"
+     },
+     "TopAmenities": [
+      "Parking",
+      "Kitchen",
+      "Internet",
+      "Pet Friendly"
+     ],
+     "TopListedAmenities": [
+      {
+       "ID": "10",
+       "Name": "Parking"
+      },
+      {
+       "ID": "8",
+       "Name": "Kitchen"
+      },
+      {
+       "ID": "7",
+       "Name": "Internet"
+      },
+      {
+       "ID": "11",
+       "Name": "Pet Friendly"
+      }
+     ],
+     "CachePrice": 31.77,
+     "Counts": {
+      "Bedroom": 1,
+      "Bathroom": 1,
+      "Reviews": 2,
+      "Occupancy": 3
+     },
+     "FeatureImage": "AzRT8xsWDLcQL9frPSuXFfBPP68gnzkfmgGPsxCmnowuVp_VK83QtIkP7Bd-6IIMwiROpx3Zn2Xmrv4I6G3uzMTeUa7XxYPcGDB7HeSrsGJEriEEFn1VEDP3unB7j8IwFZbs6iSA2HpdEUsg9gT6f9YS2XGWJM1lNO4MMLzj1UAlOQbTQN2QLurI-TlWMZwN",
+     "Image": {},
+     "IsStayAndPlay": true,
+     "IsPetFriendly": true,
+     "Price": 31.77,
+     "PropertyName": "Malan's Si\u00ebsta 2",
+     "PropertySlug": "test3-22",
+     "PropertyType": "Apartment",
+     "PropertyTypeCategoryId": "1",
+     "ReviewScore": 9.5,
+     "ReviewScores": {},
+     "RoomSize": 215.28,
+     "StarRating": 3,
+     "UpdatedAt": "2026-10-10T21:32:07.127502+00:00",
+     "IsRankedImage": true,
+     "PropertyAttribute": "Free Cancellation"
+    },
+    "Partner": {
+     "ID": "93022",
+     "CacheURL": "https://www.booking.com/hotel/za/malans-siesta-2.html?aid=affiliate_id",
+     "PropertyType": "Apartments",
+     "URL": "https://www.booking.com/hotel/za/malans-siesta-2.html?aid=affiliate_id"
+    }
+   },
+   {
+    "ID": "BC-93023",
+    "Feed": 11,
+    "Published": true,
+    "GeoInfo": {
+     "Categories": [
+      {
+       "Name": "South Africa",
+       "Slug": "south-africa",
+       "Type": "country",
+       "Display": [
+        "south-africa"
+       ],
+       "LocationID": "165"
+      },
+      {
+       "Name": "Northern Cape",
+       "Slug": "south-africa/northern-cape",
+       "Type": "state",
+       "Display": [
+        "south-africa",
+        "northern-cape"
+       ],
+       "LocationID": "6051474"
+      },
+      {
+       "Name": "Testcity3",
+       "Slug": "south-africa/northern-cape/testcity3",
+       "Type": "city",
+       "Display": [
+        "south-africa",
+        "northern-cape",
+        "testcity3"
+       ],
+       "LocationID": "900003"
+      }
+     ],
+     "City": "Kimberley",
+     "Country": "South Africa",
+     "CountryCode": "ZA",
+     "Display": "Kimberley, Northern Cape, South Africa",
+     "LocationID": "900003",
+     "Lat": "-28.752903",
+     "Lng": "24.778873",
+     "DistanceFromCenter": "1.90 km"
+    },
+    "Property": {
+     "Amenities": {
+      "10": "Parking",
+      "13": "Designated Smoking Area",
+      "2": "Balcony/Terrace",
+      "26": "Security/Safety",
+      "3": "Bedding/Linens",
+      "33": "Fireplace",
+      "37": "Guest Services",
+      "7": "Internet",
+      "8": "Kitchen"
+     },
+     "TopAmenities": [
+      "Parking",
+      "Balcony/Terrace",
+      "Kitchen",
+      "Internet"
+     ],
+     "TopListedAmenities": [
+      {
+       "ID": "10",
+       "Name": "Parking"
+      },
+      {
+       "ID": "2",
+       "Name": "Balcony/Terrace"
+      },
+      {
+       "ID": "8",
+       "Name": "Kitchen"
+      },
+      {
+       "ID": "7",
+       "Name": "Internet"
+      }
+     ],
+     "CachePrice": 100,
+     "Counts": {
+      "Bedroom": 1,
+      "Bathroom": 1,
+      "Reviews": 2,
+      "Occupancy": 4
+     },
+     "FeatureImage": "olyf-huis-za-kimberley-bc-10685535-0.jpg",
+     "Image": {},
+     "Price": 100,
+     "PropertyName": "Olyf Huis",
+     "PropertySlug": "test3-23",
+     "PropertyType": "Apartment",
+     "PropertyTypeCategoryId": "1",
+     "ReviewScore": 9.5,
+     "ReviewScores": {},
+     "RoomSize": 10.76,
+     "UpdatedAt": "2026-10-10T21:24:37.246473+00:00",
+     "IsRankedImage": true,
+     "PropertyAttribute": "Family Friendly"
+    },
+    "Partner": {
+     "ID": "93023",
+     "CacheURL": "https://www.booking.com/hotel/za/olyf-huis.html?aid=affiliate_id",
+     "PropertyType": "Apartments",
+     "URL": "https://www.booking.com/hotel/za/olyf-huis.html?aid=affiliate_id"
+    }
+   }
+  ],
+  "UpdatedAt": "2026-12-09T15:50:18.771094+00:00"
+ },
+ "Success": true
+}

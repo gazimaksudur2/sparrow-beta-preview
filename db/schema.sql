@@ -55,7 +55,7 @@ CREATE TABLE location (
     radius_km    numeric(8,2),
     ancestor_ids bigint[],                      -- verbatim "Ancestors" (contains ids we have no row for)
     slug_list    jsonb,                         -- verbatim "SlugList" {"en": "...", "es": "..."}
-    neighborhood jsonb NOT NULL DEFAULT '{}',   -- verbatim "Neighborhood"
+    neighborhood jsonb,                         -- verbatim "Neighborhood" (NULL = key absent in source)
     -- scalar fields exactly as scraped for the category (NULL for ancestor-only rows)
     breadcrumbs  jsonb,                         -- verbatim "Breadcrumbs" of the scraped category
     city_name    text,                          -- "City"
@@ -67,7 +67,7 @@ CREATE TABLE location (
     google_place_id  text,                      -- "GooglePlaceId"
     hg_location_id   text,                      -- "HgLocationId"
     trip_location_id text,                      -- "TripLocationId"
-    is_sonder_type boolean NOT NULL DEFAULT false
+    is_sonder_type boolean                      -- NULL = key absent in source
 );
 CREATE INDEX location_parent_idx ON location (parent_id);
 
@@ -75,14 +75,14 @@ CREATE INDEX location_parent_idx ON location (parent_id);
 CREATE TABLE category_stats (
     location_id            bigint PRIMARY KEY REFERENCES location ON DELETE CASCADE,
     result_count           integer NOT NULL DEFAULT 0,   -- "Result.Count" (can exceed stored items)
-    property_count         integer NOT NULL DEFAULT 0,   -- "GeoInfo.PropertyCount"
-    property_count_by_km   jsonb   NOT NULL DEFAULT '{}',-- {"5km":39,"10km":0,...}
-    activity_count_by_km   jsonb   NOT NULL DEFAULT '{}',
+    property_count         integer,                      -- "GeoInfo.PropertyCount" (NULL = absent in source)
+    property_count_by_km   jsonb,                        -- {"5km":39,...}; NULL = absent in source
+    activity_count_by_km   jsonb,                        -- NULL = absent in source
     result_updated_at      timestamptz,                  -- "Result.UpdatedAt"
     sts_route              text,                         -- "Sts.StsRoute"   'ROW->default->desktop'
     all_feed_ratio         jsonb,                        -- "Sts.AllFeedRatio" {"11": 100}
-    is_realtime_availability_found boolean NOT NULL DEFAULT false,  -- root flag
-    show_fallback_data     boolean NOT NULL DEFAULT false,          -- root flag
+    is_realtime_availability_found boolean,                 -- root flag; NULL = absent in source
+    show_fallback_data     boolean,                                 -- root flag; NULL = absent in source
     extra                  jsonb   NOT NULL DEFAULT '{}',   -- unmodelled keys: {"Root": {...}, "Result": {...}}
     scraped_at             timestamptz NOT NULL DEFAULT now()
 );
@@ -122,14 +122,14 @@ CREATE TABLE property (
     cache_price      numeric(12,2),             -- USD
     source_updated_at timestamptz,              -- Property.UpdatedAt
 
-    adult_only             boolean NOT NULL DEFAULT false,
-    eco_friendly           boolean NOT NULL DEFAULT false,
-    monthly_stays          boolean NOT NULL DEFAULT false,
-    pet_friendly           boolean NOT NULL DEFAULT false,
-    professionally_managed boolean NOT NULL DEFAULT false,
-    stay_and_play          boolean NOT NULL DEFAULT false,
-    long_stay_friendly     boolean NOT NULL DEFAULT false,
-    work_friendly          boolean NOT NULL DEFAULT false,
+    adult_only             boolean,
+    eco_friendly           boolean,
+    monthly_stays          boolean,
+    pet_friendly           boolean,
+    professionally_managed boolean,
+    stay_and_play          boolean,
+    long_stay_friendly     boolean,
+    work_friendly          boolean,
 
     partner_type     text,                      -- Partner.PropertyType ('Guest Houses')
     partner_url      text,                      -- Partner.URL
@@ -207,12 +207,12 @@ RETURNS TABLE ("position" int, item jsonb) LANGUAGE sql STABLE SET search_path =
          'Price', p.price, 'CachePrice', p.cache_price,
          'FeatureImage', p.feature_image, 'IsRankedImage', p.is_ranked_image,
          'UpdatedAt', p.source_updated_at,
-         'AdultOnly', NULLIF(p.adult_only, false), 'EcoFriendly', NULLIF(p.eco_friendly, false),
-         'IsMonthlyStays', NULLIF(p.monthly_stays, false), 'IsPetFriendly', NULLIF(p.pet_friendly, false),
-         'IsProfessionallyManaged', NULLIF(p.professionally_managed, false),
-         'IsStayAndPlay', NULLIF(p.stay_and_play, false),
-         'LongStayFriendlyHome', NULLIF(p.long_stay_friendly, false),
-         'WorkFriendlyHome', NULLIF(p.work_friendly, false),
+         'AdultOnly', p.adult_only, 'EcoFriendly', p.eco_friendly,
+         'IsMonthlyStays', p.monthly_stays, 'IsPetFriendly', p.pet_friendly,
+         'IsProfessionallyManaged', p.professionally_managed,
+         'IsStayAndPlay', p.stay_and_play,
+         'LongStayFriendlyHome', p.long_stay_friendly,
+         'WorkFriendlyHome', p.work_friendly,
          'Amenities', (SELECT jsonb_object_agg(a.amenity_id::text, a.name)
                          FROM property_amenity x JOIN amenity a USING (amenity_id) WHERE x.property_id = p.property_id),
          'TopAmenities', (SELECT jsonb_agg(a.name ORDER BY x.top_rank)
@@ -266,18 +266,22 @@ BEGIN
       'GooglePlaceId', l.google_place_id, 'HgLocationId', l.hg_location_id, 'TripLocationId', l.trip_location_id,
       'PropertyCount', v_stats.property_count))
       -- verbatim JSON values live OUTSIDE jsonb_strip_nulls (it is recursive and would drop nulls inside them)
-      || jsonb_build_object('Breadcrumbs', COALESCE(l.breadcrumbs, breadcrumbs(l.location_id)),
-                            'Neighborhood', l.neighborhood,
-                            'PropertyCountByDistances', v_stats.property_count_by_km,
-                            'ActivityCountByDistances', v_stats.activity_count_by_km)
+      || jsonb_build_object('Breadcrumbs', COALESCE(l.breadcrumbs, breadcrumbs(l.location_id)))
+      || CASE WHEN l.neighborhood IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('Neighborhood', l.neighborhood) END
+      || CASE WHEN v_stats.property_count_by_km IS NULL THEN '{}'::jsonb
+              ELSE jsonb_build_object('PropertyCountByDistances', v_stats.property_count_by_km) END
+      || CASE WHEN v_stats.activity_count_by_km IS NULL THEN '{}'::jsonb
+              ELSE jsonb_build_object('ActivityCountByDistances', v_stats.activity_count_by_km) END
       || CASE WHEN l.slug_list IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('SlugList', l.slug_list) END
       || COALESCE(l.extra, '{}')
     INTO v_geo
     FROM location l JOIN location_type t USING (type_id) WHERE l.location_id = p_location_id;
 
-  v_tail := jsonb_build_object('Success', true,
-              'IsRealTimeAvailabilityFound', v_stats.is_realtime_availability_found,
-              'ShowFallbackData', v_stats.show_fallback_data)
+  v_tail := jsonb_build_object('Success', true)
+         || CASE WHEN v_stats.is_realtime_availability_found IS NULL THEN '{}'::jsonb
+                 ELSE jsonb_build_object('IsRealTimeAvailabilityFound', v_stats.is_realtime_availability_found) END
+         || CASE WHEN v_stats.show_fallback_data IS NULL THEN '{}'::jsonb
+                 ELSE jsonb_build_object('ShowFallbackData', v_stats.show_fallback_data) END
          || COALESCE(v_stats.extra->'Root', '{}')
          || CASE WHEN v_stats.sts_route IS NULL THEN '{}'::jsonb
                  ELSE jsonb_build_object('Sts', jsonb_build_object('StsRoute', v_stats.sts_route,

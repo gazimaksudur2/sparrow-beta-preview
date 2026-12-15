@@ -6,9 +6,18 @@ import tempfile
 import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from unittest import mock
 
 from scripts import scrape_categories
-from scripts.scrape_categories import category_path, get, load_config, report_location_id_mismatch
+from scripts.scrape_categories import (
+    LocationSlugMissing,
+    category_path,
+    get,
+    load_config,
+    main,
+    report_location_id_mismatch,
+    resolve,
+)
 
 
 class ScrapeCategoriesTest(unittest.TestCase):
@@ -25,17 +34,23 @@ class ScrapeCategoriesTest(unittest.TestCase):
             self.assertEqual(values["X_API_KEY"], "test-secret")
         finally:
             os.unlink(path)
-    def test_category_path_appends_missing_location_id(self):
+
+    def test_category_path_uses_resolver_slug_without_appending_id(self):
         self.assertEqual(
-            category_path("/south-africa/northern-cape/kimberley/", "1819"),
+            category_path("/canada/ontario/toronto/"),
+            "canada:ontario:toronto",
+        )
+
+    def test_category_path_preserves_id_already_in_slug(self):
+        self.assertEqual(
+            category_path("south-africa/northern-cape/kimberley/1819"),
             "south-africa:northern-cape:kimberley:1819",
         )
 
-    def test_category_path_does_not_duplicate_location_id(self):
-        self.assertEqual(
-            category_path("south-africa:northern-cape:kimberley:1819", "1819"),
-            "south-africa:northern-cape:kimberley:1819",
-        )
+    def test_resolve_accepts_top_level_slug(self):
+        response = {"Slug": "canada/ontario/toronto", "GeoInfo": {"LocationID": "178314"}}
+        with mock.patch("scripts.scrape_categories.get", return_value=response):
+            self.assertEqual(resolve("Toronto", False), ("canada:ontario:toronto", "178314"))
 
     def test_mismatch_is_reported_without_mutating_payload(self):
         payload = {"GeoInfo": {"LocationID": "973", "City": "Dhaka"}}
@@ -83,6 +98,45 @@ class ScrapeCategoriesTest(unittest.TestCase):
         finally:
             server.shutdown()
             server.server_close()
+
+    def test_skip_existing_uses_valid_payload_without_request(self):
+        with tempfile.TemporaryDirectory() as out_dir:
+            locations = os.path.join(out_dir, "locations.txt")
+            with open(locations, "w", encoding="utf-8") as location_file:
+                location_file.write("a:b:777\n")
+            with open(os.path.join(out_dir, "777.json"), "w", encoding="utf-8") as payload:
+                payload.write('{"GeoInfo":{"LocationID":"777"},"Result":{"Count":12,"Items":[{}]}}')
+            output = io.StringIO()
+            with mock.patch(
+                "sys.argv",
+                ["scrape_categories.py", locations, "--out", out_dir,
+                 "--conf", "conf/app.conf", "--delay", "0", "--skip-existing"],
+            ), contextlib.redirect_stdout(output), mock.patch("scripts.scrape_categories.get") as get_mock:
+                with self.assertRaises(SystemExit) as result:
+                    main()
+            self.assertEqual(result.exception.code, 0)
+            self.assertIn("a:b:777 | skipped | 777 | 777 | 1 | 12 |", output.getvalue())
+            get_mock.assert_not_called()
+
+    def test_resolver_id_without_slug_is_reported_as_skipped(self):
+        with tempfile.TemporaryDirectory() as out_dir:
+            locations = os.path.join(out_dir, "locations.txt")
+            with open(locations, "w", encoding="utf-8") as location_file:
+                location_file.write("location with no slug\n")
+            output = io.StringIO()
+            with mock.patch(
+                "sys.argv",
+                ["scrape_categories.py", locations, "--out", out_dir,
+                 "--conf", "conf/app.conf", "--delay", "0"],
+            ), contextlib.redirect_stdout(output), mock.patch(
+                "scripts.scrape_categories.resolve",
+                side_effect=LocationSlugMissing("123"),
+            ), mock.patch("scripts.scrape_categories.get") as get_mock:
+                with self.assertRaises(SystemExit) as result:
+                    main()
+            self.assertEqual(result.exception.code, 0)
+            self.assertIn("location with no slug | skipped | 123", output.getvalue())
+            get_mock.assert_not_called()
 
 
 if __name__ == "__main__":

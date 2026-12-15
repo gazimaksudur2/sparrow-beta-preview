@@ -1,5 +1,24 @@
-# Home tile locations from api/home.json and observed hydration logs
-Toronto, ON, Canada
-Dhaka, Bangladesh
-Japan
-Turkey
+Torres del Paine, Chile
+Lapland, Finland
+Tambopata National Reserve, Peru
+Monteverde Cloud Forest, Costa Rica
+Ubud, Bali, Indonesia
+Kruger National Park, South Africa
+Serengeti National Park, Tanzania
+Maasai Mara, Kenya
+Dana Biosphere Reserve, Jordan
+Wadi Rum, Jordan
+Banff, Alberta, Canada
+Dolomites, Italy
+Norwegian Fjords, Norway
+Scottish Highlands, Scotland
+Queenstown, New Zealand
+El Nido, Palawan, Philippines
+Ha Long, Vietnam
+Sapa, Vietnam
+Galapagos Islands, Ecuador
+Zanzibar, Tanzania
+Sossusvlei, Namibia
+Cairns, Queensland, Australia
+Kauai, HI, USA
+Iceland
