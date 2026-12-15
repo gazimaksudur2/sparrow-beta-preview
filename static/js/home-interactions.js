@@ -7,6 +7,12 @@
   const HEART_OUTLINE_SRC = "/static/img/heart-outline.svg";
   const HEART_FILLED_SRC = "/static/img/heartSVG.svg";
   const ARROW_SRC = "/static/img/nextArrowSVG.svg";
+  const MAP_MARKER_SRC = "/static/img/location-marker-icon-2.svg";
+  const STAR_SRC = "/static/img/starSVG.svg";
+  const THUMB_SRC = "/static/img/thumbSVG.svg";
+  const MORE_SRC = "/static/img/more.svg";
+  const INFO_SRC = "/static/img/info.svg";
+  const AWARD_SRC = "/static/img/award.svg";
   const carouselStates = new WeakMap();
 
   let wishlist = new Set();
@@ -48,6 +54,54 @@
     image.setAttribute("aria-hidden", "true");
     image.decoding = "async";
     return image;
+  }
+
+  function setStaticIcon(image, src) {
+    image.src = src;
+    image.alt = "";
+    image.setAttribute("aria-hidden", "true");
+  }
+
+  function normalizeTileIcons(root = document) {
+    root.querySelectorAll(".tile-v3 .property-breadcrumb-icon img").forEach((image) => {
+      setStaticIcon(image, MAP_MARKER_SRC);
+    });
+
+    root.querySelectorAll(".tile-v3 .ratings-stars-img").forEach((image) => {
+      const source = `${image.alt} ${image.getAttribute("src") || ""}`;
+      const match = source.match(/(?:star-icons-|star)([1-5])(?:\.svg)?(?:[?#].*)?$/i);
+      const count = match ? Number(match[1]) : 1;
+      const stars = document.createElement("span");
+      stars.className = "ratings-stars";
+      stars.setAttribute("role", "img");
+      stars.setAttribute("aria-label", `${count} star${count === 1 ? "" : "s"} property`);
+
+      for (let index = 0; index < count; index += 1) {
+        stars.append(makeIcon(STAR_SRC, "ratings-star"));
+      }
+      image.replaceWith(stars);
+    });
+
+    root.querySelectorAll(".tile-v3 .callout-badge img.icon").forEach((image) => {
+      const source = /top 10%/i.test(image.alt) ? AWARD_SRC : STAR_SRC;
+      setStaticIcon(image, source);
+    });
+
+    root.querySelectorAll(".tile-v3 .review-wrapper img.icon").forEach((image) => {
+      setStaticIcon(image, THUMB_SRC);
+    });
+
+    root.querySelectorAll(".tile-v3 .amenities img").forEach((image) => {
+      image.remove();
+    });
+
+    root.querySelectorAll(".tile-v3 .amenities-more-btn img").forEach((image) => {
+      setStaticIcon(image, MORE_SRC);
+    });
+
+    root.querySelectorAll(".tile-v3 .price-info-icon").forEach((container) => {
+      container.replaceChildren(makeIcon(INFO_SRC, "price-info-image"));
+    });
   }
 
   function convertToButton(element) {
@@ -173,8 +227,8 @@
       return existingState;
     }
 
-    const anchor = section.querySelector(".pres__images");
-    let image = section.querySelector(".featured-image");
+    const anchor = section.querySelector(".pres__images, .images");
+    let image = section.querySelector(".featured-image, img.slides");
     if (!image && !anchor) {
       console.error("Cannot initialize property carousel without an image link.", card);
       return null;
@@ -205,7 +259,7 @@
     const previous = ensureArrow(section, ".slide-prev", -1);
     const next = ensureArrow(section, ".slider-next", 1);
 
-    let indicators = section.querySelector(".pres__indicators");
+    let indicators = section.querySelector(".pres__indicators, .indicators");
     if (!indicators) {
       indicators = document.createElement("span");
       section.append(indicators);
@@ -218,7 +272,7 @@
       images,
       index: 0,
       timer: null,
-      title: card.querySelector(".property-title")?.textContent.trim() || image.alt || "Property",
+      title: card.querySelector(".property-title, .title a")?.textContent.trim() || image.alt || "Property",
       indicators,
       previous,
       next,
@@ -265,6 +319,7 @@
   }
 
   function initialize() {
+    normalizeTileIcons();
     initializeFavorites();
     initializeCarousels();
 

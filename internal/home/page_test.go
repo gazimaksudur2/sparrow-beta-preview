@@ -205,6 +205,10 @@ func TestRenderCardsReferencesStaticSVGAssets(t *testing.T) {
 	assets := []string{
 		"heart-outline.svg",
 		"heartSVG.svg",
+		"info.svg",
+		"location-marker-icon-2.svg",
+		"more.svg",
+		"award.svg",
 		"nextArrowSVG.svg",
 		"starSVG.svg",
 		"thumbSVG.svg",
@@ -217,6 +221,7 @@ func TestRenderCardsReferencesStaticSVGAssets(t *testing.T) {
 	}
 	for src, want := range map[string]int{
 		`src="/static/img/heart-outline.svg"`: 1,
+		`src="/static/img/location-marker-icon-2.svg"`: 1,
 		`src="/static/img/nextArrowSVG.svg"`:  2,
 		`src="/static/img/starSVG.svg"`:       3,
 		`src="/static/img/thumbSVG.svg"`:      1,
