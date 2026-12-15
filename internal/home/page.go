@@ -200,11 +200,17 @@ type tileTemplateListing struct {
 	ReviewCount      int
 	ReviewCountLabel string
 	ReviewLikeState  string
+	Attributes       []string
 	PartnerKey       string
 	PartnerName      string
-	Amenities        []string
+	Amenities        []tileTemplateAmenity
 	Breadcrumb       []string
 	SlideIndicators  []tileSlideIndicator
+}
+
+type tileTemplateAmenity struct {
+	Name    string
+	IconURL string
 }
 
 type tileSlideIndicator struct {
@@ -254,6 +260,7 @@ func renderCards(tilesTemplate *template.Template, component TilesComponent, lis
 			reviewScore = strconv.FormatFloat(score, 'f', 1, 64)
 		}
 		id := item.DisplayID()
+		counts := item.Property.Counts
 		data.Listings = append(data.Listings, tileTemplateListing{
 			Index:            i,
 			ID:               id,
@@ -269,9 +276,10 @@ func renderCards(tilesTemplate *template.Template, component TilesComponent, lis
 			ReviewCount:      reviewCount,
 			ReviewCountLabel: reviewCountLabel(reviewCount),
 			ReviewLikeState:  likeState,
+			Attributes:       listingAttributes(counts),
 			PartnerKey:       partner.Key,
 			PartnerName:      partner.Name,
-			Amenities:        item.DisplayAmenities(),
+			Amenities:        templateAmenities(item.DisplayAmenities()),
 			Breadcrumb:       item.DisplayBreadcrumb(),
 			SlideIndicators:  indicators,
 		})
@@ -282,6 +290,43 @@ func renderCards(tilesTemplate *template.Template, component TilesComponent, lis
 		return "", err
 	}
 	return b.String(), nil
+}
+
+func listingAttributes(counts travel.ListingCounts) []string {
+	var attributes []string
+	if counts.Bedroom > 0 {
+		attributes = append(attributes, countLabel(counts.Bedroom, "Bedroom", "Bedrooms"))
+	}
+	if counts.Bathroom > 0 {
+		attributes = append(attributes, countLabel(counts.Bathroom, "Bath", "Baths"))
+	}
+	if counts.Occupancy > 0 {
+		attributes = append(attributes, countLabel(counts.Occupancy, "Guest", "Guests"))
+	}
+	return attributes
+}
+
+func countLabel(count int, singular, plural string) string {
+	label := plural
+	if count == 1 {
+		label = singular
+	}
+	return strconv.Itoa(count) + " " + label
+}
+
+func templateAmenities(labels []string) []tileTemplateAmenity {
+	amenities := make([]tileTemplateAmenity, 0, len(labels))
+	for _, label := range labels {
+		iconURL := ""
+		switch strings.ToLower(strings.TrimSpace(label)) {
+		case "parking":
+			iconURL = "/static/img/parking.svg"
+		case "pool", "private pool":
+			iconURL = "/static/img/pool.svg"
+		}
+		amenities = append(amenities, tileTemplateAmenity{Name: label, IconURL: iconURL})
+	}
+	return amenities
 }
 
 func reviewCountLabel(n int) string {

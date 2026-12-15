@@ -124,8 +124,8 @@ func TestHydrateBodyKeepsUpstreamTilesWhenTravelAPIHasNoListings(t *testing.T) {
 	}
 
 	tests := []struct {
-		name        string
-		handler     http.HandlerFunc
+		name    string
+		handler http.HandlerFunc
 	}{
 		{
 			name: "API error",
@@ -210,6 +210,8 @@ func TestRenderCardsReferencesStaticSVGAssets(t *testing.T) {
 		"more.svg",
 		"award.svg",
 		"nextArrowSVG.svg",
+		"parking.svg",
+		"pool.svg",
 		"starSVG.svg",
 		"thumbSVG.svg",
 	}
@@ -220,11 +222,12 @@ func TestRenderCardsReferencesStaticSVGAssets(t *testing.T) {
 		}
 	}
 	for src, want := range map[string]int{
-		`src="/static/img/heart-outline.svg"`: 1,
+		`src="/static/img/heart-outline.svg"`:          1,
 		`src="/static/img/location-marker-icon-2.svg"`: 1,
-		`src="/static/img/nextArrowSVG.svg"`:  2,
-		`src="/static/img/starSVG.svg"`:       3,
-		`src="/static/img/thumbSVG.svg"`:      1,
+		`src="/static/img/nextArrowSVG.svg"`:           2,
+		`src="/static/img/pool.svg"`:                   1,
+		`src="/static/img/starSVG.svg"`:                3,
+		`src="/static/img/thumbSVG.svg"`:               1,
 	} {
 		if got := strings.Count(out, src); got != want {
 			t.Errorf("%s occurrences = %d, want %d", src, got, want)
@@ -263,7 +266,7 @@ func fullListing() travel.Listing {
 			ReviewScore:  10,
 			StarRating:   3,
 			TopAmenities: []string{"Private Beach", "Oceanfront", "Pool"},
-			Counts:       travel.ListingCounts{Reviews: 9},
+			Counts:       travel.ListingCounts{Bedroom: 6, Bathroom: 6, Reviews: 9, Occupancy: 15},
 		},
 		Partner: travel.ListingPartner{URL: "https://www.booking.com/hotel/us/shoreline-towers-2086-destin.html"},
 		GeoInfo: travel.ListingGeoInfo{
@@ -285,14 +288,16 @@ func TestRenderCardsReferenceLayout(t *testing.T) {
 		t.Errorf("stars = %d, want 3", n)
 	}
 	for _, want := range []string{
-		`pres__divider`,
 		`>10.0</span>`,
 		`(9 Reviews)`,
 		`>House</span>`,
+		`6 Bedrooms`,
+		`6 Baths`,
+		`15 Guests`,
 		`From $1,354`,
-		`> Check Dates </a>`,
+		`>View Deal</a>`,
 		`partner-logo partner-logo--booking`,
-		`Booking<span class="partner-logo__tld">.com</span>`,
+		`src="/images/booking.webp"`,
 		`class="tiles-btn fav-icon" data-id="BC-9967917"`,
 		`aria-pressed="false"`,
 		`data-wishlist-heart`,
@@ -308,8 +313,8 @@ func TestRenderCardsReferenceLayout(t *testing.T) {
 		t.Error("old CTA text still present")
 	}
 
-	// Reference order inside the details block: rating row, title, amenities, location, footer.
-	order := []string{"pres__rating-review", "property-title", "pres__amenities", "property-breadcrumb", "cta-btn-all"}
+	// Reference order: stars/type, title, location, review score, attributes, amenities, footer.
+	order := []string{"pres__stars", "property-title", "property-breadcrumb", "pres__rating-review", "property-attributes", "pres__amenities", "tile-footer"}
 	prev := -1
 	for _, marker := range order {
 		idx := strings.Index(out, marker)
@@ -357,6 +362,17 @@ func TestRenderCardsSingularReview(t *testing.T) {
 	}
 }
 
+func TestRenderCardsSingularAttributes(t *testing.T) {
+	l := fullListing()
+	l.Property.Counts = travel.ListingCounts{Bedroom: 1, Bathroom: 1, Occupancy: 1}
+	out := renderTestCards(t, []travel.Listing{l})
+	for _, want := range []string{"1 Bedroom", "1 Bath", "1 Guest"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in: %s", want, out)
+		}
+	}
+}
+
 func TestRenderCardsPartnerVariants(t *testing.T) {
 	l := fullListing()
 	l.Partner.URL = "https://www.vrbo.com/1"
@@ -371,7 +387,7 @@ func TestRenderCardsPartnerVariants(t *testing.T) {
 	if strings.Contains(out, "partner-logo") {
 		t.Errorf("unexpected wordmark: %s", out)
 	}
-	if !strings.Contains(out, `<div class="pres-column"></div>`) || !strings.Contains(out, "Check Dates") {
+	if !strings.Contains(out, "View Deal") {
 		t.Errorf("empty partner column / CTA missing: %s", out)
 	}
 }

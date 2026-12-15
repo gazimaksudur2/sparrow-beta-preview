@@ -91,7 +91,7 @@
       setStaticIcon(image, THUMB_SRC);
     });
 
-    root.querySelectorAll(".tile-v3 .amenities img").forEach((image) => {
+    root.querySelectorAll(".tile-v3 .amenities ul img").forEach((image) => {
       image.remove();
     });
 

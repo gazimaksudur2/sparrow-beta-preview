@@ -33,16 +33,16 @@
   display: flex;
   flex-direction: column;
   background: #fff;
-  border: 1px solid #eceef1;
-  border-radius: 12px;
+  border: 1px solid #e4e9ee;
+  border-radius: 14px;
   overflow: hidden;
-  box-shadow: 0 2px 8px rgba(16, 24, 40, 0.08);
+  box-shadow: 0 2px 8px rgba(16, 24, 40, 0.06);
 }
 
 .pres__tiles-container .image-section {
   position: relative;
   width: 100%;
-  aspect-ratio: 5 / 3;
+  aspect-ratio: 1.875;
   flex: 0 0 auto;
   min-height: 0;
   overflow: hidden;
@@ -299,40 +299,60 @@
 .pres__tiles-container .pres__details {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 12px 14px;
-  flex: 0 0 auto;
+  gap: 8px;
+  padding: 14px 16px 16px;
+  flex: 1 0 auto;
 }
 
 .pres__tiles-container .pres__info {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 8px;
   min-height: 18px;
 }
 
-.pres__tiles-container .pres__reviews {
+.pres__tiles-container .pres__rating-review {
   display: inline-flex !important;
   flex-direction: row !important;
-  flex-wrap: nowrap !important;
+  flex-wrap: wrap !important;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
 }
 
-.pres__tiles-container .pres__like {
+.pres__tiles-container .review-score-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
+  gap: 4px;
+  min-height: 24px;
+  box-sizing: border-box;
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: #16a99b;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
 }
 
-.pres__tiles-container .pres__like .pres__icon {
-  width: 14px;
-  height: 14px;
-  object-fit: contain;
+.pres__tiles-container .review-score-badge img {
   display: block;
+  width: 13px;
+  height: 13px;
+  object-fit: contain;
+  filter: brightness(0) invert(1);
+}
+
+.pres__tiles-container .review-score-badge.no-review {
+  background: #eef2f5;
+  color: #536273;
+}
+
+.pres__tiles-container .review-score-badge.no-review img {
+  display: none;
 }
 
 /* Property star rating + divider (only when the listing has StarRating). */
@@ -349,31 +369,8 @@
 .pres__tiles-container .pres__stars .pres__star {
   display: inline-block !important;
   flex: 0 0 auto;
-  width: 11px;
-  height: 11px;
-  object-fit: contain;
-}
-
-.pres__tiles-container .pres__divider {
-  width: 1px;
-  height: 18px;
-  background: #d0d5dd;
-  margin: 0 2px;
-}
-
-/* Black thumbs-up icon used by hydrated tiles (inline SVG). */
-.pres__tiles-container .pres__like.sp-like {
-  width: 20px;
-  height: 20px;
-  border-radius: 5px;
-  background: transparent;
-  color: #000;
-}
-
-.pres__tiles-container .pres__like.sp-like img {
-  width: 11px;
-  height: 11px;
-  display: block;
+  width: 13px;
+  height: 13px;
   object-fit: contain;
 }
 
@@ -390,54 +387,77 @@
 }
 
 .pres__tiles-container .property-type {
-  margin-left: auto;
-  font-size: 12px;
-  color: #98a2b3;
-  text-align: right;
-  max-width: 40%;
+  font-size: 13px;
+  color: #475467;
+  text-align: left;
 }
 
 .pres__tiles-container .property-title.pres__title {
-  display: block;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
-  color: #101828;
-  line-height: 1.3;
+  color: #1d2939;
+  line-height: 1.25;
   text-decoration: none;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .property-title.pres__title {
   text-align: start !important;
 }
 
-/* Amenities as bullet-separated inline row */
-.pres__tiles-container .pres__amenities {
+.pres__tiles-container .property-attributes {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  gap: 4px 0;
   color: #667085;
   font-size: 12px;
   line-height: 1.4;
 }
 
-.pres__tiles-container .pres__amenities li {
-  display: inline;
-}
-
-.pres__tiles-container .pres__amenities li:not(:last-child)::after {
-  content: "•";
-  color: #98a2b3;
+.pres__tiles-container .property-attribute:not(:last-child)::after {
+  content: "·";
   margin: 0 7px;
+  color: #98a2b3;
 }
 
-/* Breadcrumb with > separators */
+.pres__tiles-container .pres__amenities {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: #344054;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.pres__tiles-container .pres__amenities li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 26px;
+  box-sizing: border-box;
+  padding: 4px 9px;
+  border: 1px solid #e1e7eb;
+  border-radius: 999px;
+  background: #fff;
+}
+
+.pres__tiles-container .pres__amenities img {
+  display: block;
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+}
+
+/* Location row with breadcrumb separators */
 .pres__tiles-container .property-breadcrumb ul {
   display: flex;
   flex-wrap: wrap;
@@ -447,13 +467,14 @@
   padding: 0;
   list-style: none;
   font-size: 12px;
-  color: #667085;
+  color: #268e9a;
 }
 
 .pres__tiles-container .property-breadcrumb {
   display: flex;
   align-items: center;
   gap: 6px;
+  color: #268e9a;
 }
 
 .pres__tiles-container .property-breadcrumb-icon {
@@ -485,29 +506,46 @@
   text-decoration: none;
 }
 
-/* Footer row: partner logo + CTA */
-.pres__tiles-container .cta-btn-all {
+/* Footer keeps the price and partner action in separate columns. */
+.pres__tiles-container .tile-footer {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 10px;
-  padding-top: 0;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 2px;
 }
 
-.pres__tiles-container .cta-btn-all .p-logo{
-  display: block;
-  width: 118px;
-  height: 26px;
-  object-fit: contain;
-  object-position: center;
+.pres__tiles-container .tile-price {
+  min-width: 0;
+  color: #202b38;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
 }
 
-.pres__tiles-container .cta-btn-all .pres__responsive-image {
+.pres__tiles-container .tile-booking {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.pres__tiles-container .tile-booking .pres__responsive-image {
   text-decoration: none;
   display: inline-flex;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: center;
   overflow: visible;
+}
+
+.pres__tiles-container img.partner-logo--booking {
+  display: block;
+  width: 96px;
+  height: 20px;
+  object-fit: contain;
+  object-position: center;
 }
 
 .pres__tiles-container .pres__price a {
@@ -515,13 +553,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 36px;
-  padding: 8px 22px;
-  border-radius: 999px;
+  min-width: 142px;
+  min-height: 38px;
+  padding: 8px 16px;
+  border-radius: 6px;
   background: #1fa6a6;
   color: #fff !important;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 700;
   letter-spacing: 0.03em;
   text-transform: uppercase;
   text-decoration: none !important;
@@ -532,8 +571,7 @@
   background: #188f8f;
 }
 
-/* Partner text wordmarks (the API gives no logo asset; swap for <img> later if
-   static logos are supplied). */
+/* Partner wordmarks used where no static logo asset is available. */
 .pres__tiles-container .partner-logo {
   display: inline-flex;
   align-items: center;
@@ -544,14 +582,6 @@
   line-height: 1;
   white-space: nowrap;
   color: #344054;
-}
-
-.pres__tiles-container .partner-logo--booking {
-  color: #003580;
-}
-
-.pres__tiles-container .partner-logo--booking .partner-logo__tld {
-  color: #006ce4;
 }
 
 .pres__tiles-container .partner-logo--expedia {
@@ -600,8 +630,8 @@
   display: flex;
   flex: 1 0 auto;
   flex-direction: column;
-  gap: 6px;
-  padding: 12px 14px;
+  gap: 8px;
+  padding: 14px 16px 16px;
 }
 
 .pres__tiles-container .tile-v3 .property-top-section {
@@ -613,7 +643,7 @@
 .pres__tiles-container .tile-v3 .info-area {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 8px;
   min-height: 18px;
 }
@@ -652,31 +682,51 @@
   object-fit: contain;
 }
 
+.pres__tiles-container .tile-v3 .callout-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #f0a917;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.pres__tiles-container .tile-v3 .callout-badge img.icon {
+  filter: brightness(0) invert(1);
+}
+
 .pres__tiles-container .tile-v3 .property-type {
-  max-width: 40%;
-  margin-left: auto;
-  color: #98a2b3;
-  font-size: 12px;
-  text-align: right;
+  color: #475467;
+  font-size: 13px;
+  text-align: left;
 }
 
 .pres__tiles-container .tile-v3 .title > a {
-  display: block;
   overflow: hidden;
-  color: #101828;
-  font-size: 14px;
+  color: #1d2939;
+  font-size: 16px;
   font-weight: 700;
-  line-height: 1.3;
+  line-height: 1.25;
   text-overflow: ellipsis;
   text-decoration: none;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .pres__tiles-container .tile-v3 .property-breadcrumb {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #667085;
+  color: #268e9a;
   font-size: 12px;
 }
 
@@ -692,6 +742,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
+  color: #268e9a;
 }
 
 .pres__tiles-container .tile-v3 .property-breadcrumb li {
@@ -728,6 +779,12 @@
 
 .pres__tiles-container .tile-v3 .review-wrapper {
   gap: 5px;
+  min-height: 24px;
+  box-sizing: border-box;
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: #16a99b;
+  color: #fff;
 }
 
 .pres__tiles-container .tile-v3 .review-wrapper img.icon {
@@ -735,17 +792,19 @@
   width: 14px;
   height: 14px;
   object-fit: contain;
+  filter: brightness(0) invert(1);
 }
 
 .pres__tiles-container .tile-v3 .review-general {
-  color: #111;
+  color: #fff;
   font-size: 13px;
   font-weight: 700;
 }
 
 .pres__tiles-container .tile-v3 .rating-text {
   color: #344054;
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 700;
 }
 
 .pres__tiles-container .tile-v3 .number-of-review {
@@ -781,7 +840,7 @@
 
 .pres__tiles-container .tile-v3 .amenities ul {
   flex-wrap: wrap;
-  gap: 6px 12px;
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -790,8 +849,14 @@
 .pres__tiles-container .tile-v3 .amenities li {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  color: #667085;
+  gap: 5px;
+  min-height: 26px;
+  box-sizing: border-box;
+  padding: 4px 9px;
+  border: 1px solid #e1e7eb;
+  border-radius: 999px;
+  background: #fff;
+  color: #344054;
   font-size: 12px;
   line-height: 1.4;
 }
@@ -811,6 +876,13 @@
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 26px;
+  box-sizing: border-box;
+  border: 1px solid #e1e7eb;
+  border-radius: 999px;
+  background: #fff;
 }
 
 .pres__tiles-container .tile-v3 .amenities-more-btn img {
@@ -829,7 +901,7 @@
 
 .pres__tiles-container .tile-v3 .property-bottom-section {
   margin-top: auto;
-  padding: 0 14px 12px;
+  padding: 0 16px 16px;
 }
 
 .pres__tiles-container .tile-v3 .property-bottom-section .listing-price {
@@ -842,6 +914,12 @@
   box-shadow: none;
 }
 
+.pres__tiles-container .tile-v3 .property-bottom-section .listing-price .price-info {
+  color: #202b38;
+  font-size: 18px;
+  font-weight: 700;
+}
+
 .pres__tiles-container .tile-v3 .landscape-left,
 .pres__tiles-container .tile-v3 .landscape-right {
   width: auto;
@@ -850,16 +928,17 @@
 
 .pres__tiles-container .tile-v3 .landscape-left {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
 }
 
 .pres__tiles-container .tile-v3 .landscape-right {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
+  gap: 6px;
 }
 
 .pres__tiles-container .tile-v3 .cta-btn-all {
@@ -872,6 +951,7 @@
 
 .pres__tiles-container .tile-v3 .cta-btn-all .column {
   display: flex;
+  flex-direction: column;
   align-items: center;
 }
 
@@ -879,15 +959,53 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 36px;
+  min-width: 142px;
+  min-height: 38px;
   padding: 8px 16px;
-  border-radius: 999px;
+  border-radius: 6px;
   background: #1fa6a6;
   color: #fff;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 700;
   text-decoration: none;
+  text-transform: uppercase;
   white-space: nowrap;
+}
+
+.pres__tiles-container .tile-v3 .cta-btn-all .p-logo {
+  display: block;
+  width: 96px;
+  height: 20px;
+  object-fit: contain;
+  object-position: center;
+}
+
+.pres__tiles-container .tile-v3 .listing-price-total {
+  color: #667085;
+  font-size: 12px;
+}
+
+@media (max-width: 767px) {
+  .pres__tiles-container .tile-price {
+    font-size: 16px;
+  }
+
+  .pres__tiles-container .tile-booking .pres__price a,
+  .pres__tiles-container .tile-v3 .cta-btn-all .price .price-value {
+    min-width: 122px;
+    min-height: 36px;
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .pres__tiles-container img.partner-logo--booking,
+  .pres__tiles-container .tile-v3 .cta-btn-all .p-logo {
+    width: 84px;
+  }
+
+  .pres__tiles-container .tile-v3 .property-bottom-section .listing-price .price-info {
+    font-size: 16px;
+  }
 }
 
 /* Mobile: 360px-575px, one tile per row. */

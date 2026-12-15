@@ -98,8 +98,8 @@ func (c *PageController) Get() {
 	var extraCSS []string
 	var extraJS []string
 	if pageSlug == items.HomeSlug {
-		extraCSS = append(extraCSS, "/static/css/home-overrides.css?v=8")
-		extraJS = append(extraJS, "/static/js/home-interactions.js?v=5")
+		extraCSS = append(extraCSS, "/static/css/home-overrides.css?v=11")
+		extraJS = append(extraJS, "/static/js/home-interactions.js?v=6")
 		homePage, err := prepareHomePage(ctx, app, pageBody)
 		if err != nil {
 			c.Ctx.Output.SetStatus(http.StatusInternalServerError)
