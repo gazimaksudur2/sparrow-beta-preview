@@ -61,9 +61,9 @@ If TravelAPI fails or returns no listings for a block, its stable `tiles_block_i
 | GET | `/api/v1/cache` | LRU cache status |
 | GET | `/api/v1/routes` | Route resolution rules |
 | GET | `/api/v1/get-activities/:location` | TravelAPI category details (`?items=true`). Requires header `X-Api-Key`. |
-| GET | `/v1/category/details/:slug` | PostgreSQL-backed category details. Requires `X-Api-Key`; supports `items=true|false|1|0` and `cursor`. |
+| GET | `/v1/category/details/:slug` | PostgreSQL-backed category details. Requires `X-Api-Key`; `:slug` must be the upstream colon-delimited location slug plus its numeric location ID (for example `south-africa:northern-cape:kimberley:1819`). Supports `items=true|false|1|0` and a non-negative 32-bit `cursor`. The slug and ID must both match a location in PostgreSQL. |
 
-Auth failures return `401 {"error":"unauthorized"}`. Missing location returns `400 {"error":"location is required"}`.
+Invalid authentication returns `401 {"error":"unauthorized"}`; malformed slugs or query parameters return `400`; a valid slug with no matching category data returns `404`; an unavailable database returns `503`; and unexpected database errors return `500`. Success returns the category response JSON shaped by PostgreSQL to match the upstream API; property category breadcrumbs remain sourced from the stored property data.
 
 ## Run
 
@@ -119,6 +119,8 @@ as coverage of the requested keyword:
 | Norwegian Fjords, Norway | Norway | `norway` | 138 | related/partial |
 | Sapa, Vietnam | Lao Cai, Vietnam | `vietnam/lao-cai` | 6257638 | related/partial |
 | Scottish Highlands, Scotland | Northern Highlands, Scotland, United Kingdom | `united-kingdom/scotland/northern-highlands` | 3000655551 | related/partial |
+| Khulna | Khulna Division, Bangladesh | `bangladesh/khulna-division` | 553248635975177393 | related/partial |
+| Sydney, New South Wales, Australia | Frog Conservation Area, Sydney, New South Wales, Australia | `australia/new-south-wales/sydney/frog-conservation-area` | 623448389216702464 | related/partial |
 
 ## Smoke test
 

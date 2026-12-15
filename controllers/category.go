@@ -7,7 +7,7 @@ import (
 	"github.com/beego/beego/v2/core/logs"
 	"github.com/beego/beego/v2/server/web"
 
-	"sparrowPresto/internal/categorydb" // <- use the module path from YOUR go.mod
+	"sparrowPresto/internal/categorydb"
 	"sparrowPresto/services"
 )
 
@@ -35,19 +35,9 @@ func (c *CategoryController) Details() {
 		c.fail(401, "unauthorized")
 		return
 	}
-	if CategoryStore == nil {
-		c.fail(503, "category database not configured")
-		return
-	}
+	slug := c.Ctx.Input.Param(":slug")
 
-	// 2. path: "bangladesh:dhaka-division:dhaka:973" -> 973
-	id, err := categorydb.ParseLocationID(c.Ctx.Input.Param(":slug"))
-	if err != nil {
-		c.fail(400, "invalid category slug")
-		return
-	}
-
-	// 3. ?items=true|false (boolean flag, not a page size; omitted = no items; "12" -> 400)
+	// ?items=true|false (boolean flag, not a page size; omitted = no items; "12" -> 400)
 	includeItems := false
 	switch c.GetString("items") {
 	case "true", "1":
@@ -58,21 +48,30 @@ func (c *CategoryController) Details() {
 		return
 	}
 
-	// 4. optional keyset cursor = previous response's Result.NextCursor
+	// Optional keyset cursor = previous response's Result.NextCursor.
 	cursor := 0
 	if s := c.GetString("cursor"); s != "" {
-		if cursor, err = strconv.Atoi(s); err != nil || cursor < 0 {
+		parsed, err := strconv.ParseInt(s, 10, 32)
+		if err != nil || parsed < 0 {
 			c.fail(400, "invalid cursor")
 			return
 		}
+		cursor = int(parsed)
 	}
 
-	raw, err := CategoryStore.Details(c.Ctx.Request.Context(), id, includeItems, cursor)
+	if CategoryStore == nil {
+		c.fail(503, "category database not configured")
+		return
+	}
+
+	raw, err := CategoryStore.Details(c.Ctx.Request.Context(), slug, includeItems, cursor)
 	switch {
+	case errors.Is(err, categorydb.ErrBadSlug):
+		c.fail(400, "invalid category slug")
 	case errors.Is(err, categorydb.ErrNotFound):
 		c.fail(404, "category not found")
 	case err != nil:
-		logs.Error("[categorydb] id=%d: %v", id, err)
+		logs.Error("[categorydb] slug=%q: %v", slug, err)
 		c.fail(500, "internal error")
 	default:
 		c.Ctx.Output.Header("Content-Type", "application/json; charset=utf-8")

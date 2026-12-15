@@ -22,3 +22,37 @@ Sossusvlei, Namibia
 Cairns, Queensland, Australia
 Kauai, HI, USA
 Iceland
+
+Dhaka
+Khulna
+Cox's Bazar
+Brisbane, Queensland, Australia
+Sydney, New South Wales, Australia
+Kimberley, Northern Cape
+San Francisco
+Mexico City
+Destin, Florida, USA
+Turkey
+Japan
+Singapore
+Malaysia
+Kuala Lumpur, Federal Territory of Kuala Lumpur, Malaysia
+
+
+display_name text,
+lat          numeric(9,6),                  
+lng          numeric(9,6),
+radius_km    numeric(8,2),
+ancestor_ids bigint[],                      
+slug_list    jsonb,                         
+neighborhood jsonb,                         
+breadcrumbs  jsonb,                         
+city_name    text,                          
+short_name   text,                          
+country_name text,                          
+state_name   text,                          
+extra        jsonb NOT NULL DEFAULT '{}',   
+google_place_id  text,                      
+hg_location_id   text,                      
+trip_location_id text,                      
+is_sonder_type boolean                      
