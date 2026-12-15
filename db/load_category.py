@@ -45,12 +45,14 @@ def load_category_geo(cur, g):
         cur.execute("UPDATE location_type SET type_level=%s WHERE code=%s", (g["TypeLevel"], g["LocationType"]))
     cur.execute("""UPDATE location SET display_name=%s, country_code=%s, lat=%s, lng=%s, radius_km=%s,
                    ancestor_ids=%s, slug_list=%s, neighborhood=%s, google_place_id=%s, hg_location_id=%s,
-                   trip_location_id=%s, is_sonder_type=%s WHERE location_id=%s""",
+                   trip_location_id=%s, is_sonder_type=%s, breadcrumbs=%s, city_name=%s, short_name=%s, country_name=%s,
+                   state_name=%s, extra=%s WHERE location_id=%s""",
                 (g.get("Name"), g.get("CountryCode"), g.get("Lat"), g.get("Lng"), g.get("RadiusInKm"),
                  [int(a) for a in g.get("Ancestors", [])] or None,
                  Json(g["SlugList"]) if g.get("SlugList") else None, Json(g.get("Neighborhood") or {}),
                  g.get("GooglePlaceId"), g.get("HgLocationId"), g.get("TripLocationId"),
-                 bool(g.get("IsSonderType")), loc_id))
+                 bool(g.get("IsSonderType")), Json(g.get("Breadcrumbs")), g.get("City"), g.get("ShortName"), g.get("Country"),
+                 g.get("State"), Json(leftover(g, "GeoInfo")), loc_id))
     return loc_id
 
 
@@ -66,17 +68,20 @@ def load_item(cur, it):
     attr = lookup_id(cur, "property_attribute", "attribute_id", "name", p["PropertyAttribute"]) \
         if p.get("PropertyAttribute") else None
     c, b = p.get("Counts", {}), (lambda k: bool(p.get(k)))
+    extra = {sec: v for sec, v in (("Item", leftover(it, "item")), ("GeoInfo", leftover(g, "item.GeoInfo")),
+                                   ("Property", leftover(p, "Property")), ("Partner", leftover(pr, "Partner"))) if v}
     cur.execute("""
-        INSERT INTO property(public_id, feed_id, partner_id, is_published, location_id, geo_display, lat, lng,
+        INSERT INTO property(public_id, feed_id, partner_id, is_published, location_id, geo_display, categories, city, country, extra, lat, lng,
             name, slug, property_type_id, attribute_id, star_rating, review_score, review_count, bedrooms,
             bathrooms, max_occupancy, room_size, feature_image, is_ranked_image, price, cache_price,
             source_updated_at, image, review_scores, adult_only, eco_friendly, monthly_stays, pet_friendly, professionally_managed,
             stay_and_play, long_stay_friendly, work_friendly, partner_type, partner_url, partner_cache_url)
-        VALUES (%(id)s,%(feed)s,%(pid)s,%(pub)s,%(loc)s,%(disp)s,%(lat)s,%(lng)s,%(name)s,%(slug)s,%(ptype)s,%(attr)s,
+        VALUES (%(id)s,%(feed)s,%(pid)s,%(pub)s,%(loc)s,%(disp)s,%(cats)s,%(city)s,%(country)s,%(extra)s,%(lat)s,%(lng)s,%(name)s,%(slug)s,%(ptype)s,%(attr)s,
             %(star)s,%(score)s,%(rev)s,%(bed)s,%(bath)s,%(occ)s,%(size)s,%(img)s,%(rank_img)s,%(price)s,%(cprice)s,
             %(upd)s,%(image)s,%(rscores)s,%(adult)s,%(eco)s,%(month)s,%(pet)s,%(prof)s,%(snp)s,%(long)s,%(work)s,%(ptn)s,%(url)s,%(curl)s)
         ON CONFLICT (public_id) DO UPDATE SET
-            is_published=EXCLUDED.is_published, location_id=EXCLUDED.location_id, geo_display=EXCLUDED.geo_display,
+            is_published=EXCLUDED.is_published, location_id=EXCLUDED.location_id, geo_display=EXCLUDED.geo_display, categories=EXCLUDED.categories, city=EXCLUDED.city,
+            country=EXCLUDED.country, extra=EXCLUDED.extra,
             lat=EXCLUDED.lat, lng=EXCLUDED.lng, name=EXCLUDED.name, slug=EXCLUDED.slug,
             property_type_id=EXCLUDED.property_type_id, attribute_id=EXCLUDED.attribute_id,
             star_rating=EXCLUDED.star_rating, review_score=EXCLUDED.review_score, review_count=EXCLUDED.review_count,
@@ -91,7 +96,7 @@ def load_item(cur, it):
             partner_url=EXCLUDED.partner_url, partner_cache_url=EXCLUDED.partner_cache_url
         RETURNING property_id""",
         dict(id=it["ID"], feed=it["Feed"], pid=pr["ID"], pub=it.get("Published", True), loc=int(g["LocationID"]),
-             disp=g.get("Display"), lat=g.get("Lat"), lng=g.get("Lng"), name=p["PropertyName"],
+             disp=g.get("Display"), cats=Json(g.get("Categories")), city=g.get("City"), country=g.get("Country"), extra=Json(extra), lat=g.get("Lat"), lng=g.get("Lng"), name=p["PropertyName"],
              slug=p["PropertySlug"], ptype=int(p["PropertyTypeCategoryId"]), attr=attr, star=p.get("StarRating"),
              score=p.get("ReviewScore"), rev=c.get("Reviews"), bed=c.get("Bedroom"), bath=c.get("Bathroom"),
              occ=c.get("Occupancy"), size=p.get("RoomSize"), img=p.get("FeatureImage"),
@@ -142,11 +147,16 @@ KNOWN = {  # every key the schema maps; anything else in a scraped file is repor
 }
 
 
+def leftover(obj, key):
+    """Keys of obj that the schema has no column for; they are kept verbatim in `extra`."""
+    return {k: v for k, v in obj.items() if k not in KNOWN[key]}
+
+
 def warn_unknown(d, path):
     def chk(obj, key, where):
         extra = set(obj) - KNOWN[key]
         if extra:
-            print(f"  WARNING {path} {where}: unmapped keys {sorted(extra)} (not stored)", file=sys.stderr)
+            print(f"  WARNING {path} {where}: unmapped keys {sorted(extra)} (kept verbatim in `extra`)", file=sys.stderr)
     chk(d, "root", "root"); chk(d["GeoInfo"], "GeoInfo", "GeoInfo"); chk(d.get("Result", {}), "Result", "Result")
     for it in d.get("Result", {}).get("Items", []):
         chk(it, "item", it["ID"]); chk(it["GeoInfo"], "item.GeoInfo", it["ID"])
@@ -163,20 +173,21 @@ def load_file(conn, path, offset):
         sts = d.get("Sts") or {}
         cur.execute("""INSERT INTO category_stats(location_id, result_count, property_count, property_count_by_km,
                            activity_count_by_km, result_updated_at, sts_route, all_feed_ratio,
-                           is_realtime_availability_found, show_fallback_data, scraped_at)
-                       VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s, now())
+                           is_realtime_availability_found, show_fallback_data, extra, scraped_at)
+                       VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s, now())
                        ON CONFLICT (location_id) DO UPDATE SET result_count=EXCLUDED.result_count,
                            property_count=EXCLUDED.property_count, property_count_by_km=EXCLUDED.property_count_by_km,
                            activity_count_by_km=EXCLUDED.activity_count_by_km,
                            result_updated_at=EXCLUDED.result_updated_at, sts_route=EXCLUDED.sts_route,
                            all_feed_ratio=EXCLUDED.all_feed_ratio,
                            is_realtime_availability_found=EXCLUDED.is_realtime_availability_found,
-                           show_fallback_data=EXCLUDED.show_fallback_data, scraped_at=now()""",
+                           show_fallback_data=EXCLUDED.show_fallback_data, extra=EXCLUDED.extra, scraped_at=now()""",
                     (loc_id, r.get("Count", 0), g.get("PropertyCount", 0),
                      Json(g.get("PropertyCountByDistances", {})), Json(g.get("ActivityCountByDistances", {})),
                      r.get("UpdatedAt"), sts.get("StsRoute"),
                      Json(sts["AllFeedRatio"]) if "AllFeedRatio" in sts else None,
-                     bool(d.get("IsRealTimeAvailabilityFound")), bool(d.get("ShowFallbackData"))))
+                     bool(d.get("IsRealTimeAvailabilityFound")), bool(d.get("ShowFallbackData")),
+                     Json({k: v for k, v in (("Root", leftover(d, "root")), ("Result", leftover(r, "Result"))) if v})))
         items = r.get("Items", [])
         if offset == 0:
             cur.execute("DELETE FROM category_item WHERE location_id=%s", (loc_id,))

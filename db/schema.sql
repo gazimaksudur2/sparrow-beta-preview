@@ -56,6 +56,13 @@ CREATE TABLE location (
     ancestor_ids bigint[],                      -- verbatim "Ancestors" (contains ids we have no row for)
     slug_list    jsonb,                         -- verbatim "SlugList" {"en": "...", "es": "..."}
     neighborhood jsonb NOT NULL DEFAULT '{}',   -- verbatim "Neighborhood"
+    -- scalar fields exactly as scraped for the category (NULL for ancestor-only rows)
+    breadcrumbs  jsonb,                         -- verbatim "Breadcrumbs" of the scraped category
+    city_name    text,                          -- "City"
+    short_name   text,                          -- "ShortName"
+    country_name text,                          -- "Country"
+    state_name   text,                          -- "State"
+    extra        jsonb NOT NULL DEFAULT '{}',   -- any other GeoInfo keys the source sends, verbatim
     -- every id the source exposes for a location (NULL when the scraped response did not carry it)
     google_place_id  text,                      -- "GooglePlaceId"
     hg_location_id   text,                      -- "HgLocationId"
@@ -76,6 +83,7 @@ CREATE TABLE category_stats (
     all_feed_ratio         jsonb,                        -- "Sts.AllFeedRatio" {"11": 100}
     is_realtime_availability_found boolean NOT NULL DEFAULT false,  -- root flag
     show_fallback_data     boolean NOT NULL DEFAULT false,          -- root flag
+    extra                  jsonb   NOT NULL DEFAULT '{}',   -- unmodelled keys: {"Root": {...}, "Result": {...}}
     scraped_at             timestamptz NOT NULL DEFAULT now()
 );
 
@@ -88,6 +96,10 @@ CREATE TABLE property (
     is_published     boolean  NOT NULL DEFAULT true,
     location_id      bigint   NOT NULL REFERENCES location,
     geo_display      text,                      -- item GeoInfo.Display (source varies per item)
+    categories       jsonb,                     -- verbatim item GeoInfo.Categories (the item's own breadcrumb chain)
+    city             text,                      -- item GeoInfo.City    (stored as scraped: breadcrumbs can hold several cities)
+    country          text,                      -- item GeoInfo.Country
+    extra            jsonb NOT NULL DEFAULT '{}',  -- unmodelled keys by section: {"Item":{},"GeoInfo":{},"Property":{},"Partner":{}}
     lat              numeric(9,6),
     lng              numeric(9,6),
 
@@ -165,6 +177,13 @@ LANGUAGE sql STABLE SET search_path = app, public AS $$
     FROM chain c JOIN location_type t USING (type_id)
 $$;
 
+-- Name of the DEEPEST breadcrumb of a type (a chain may contain several 'city' entries); NULL if none.
+CREATE OR REPLACE FUNCTION crumb_name(p_crumbs jsonb, p_type text) RETURNS text
+LANGUAGE sql IMMUTABLE AS $$
+  SELECT t.j->>'Name' FROM jsonb_array_elements(p_crumbs) WITH ORDINALITY AS t(j, n)
+   WHERE t.j->>'Type' = p_type ORDER BY t.n DESC LIMIT 1
+$$;
+
 CREATE OR REPLACE FUNCTION category_items(p_location_id bigint, p_limit int DEFAULT 24,
                                           p_after_position int DEFAULT 0)
 RETURNS TABLE ("position" int, item jsonb) LANGUAGE sql STABLE SET search_path = app, public AS $$
@@ -172,12 +191,13 @@ RETURNS TABLE ("position" int, item jsonb) LANGUAGE sql STABLE SET search_path =
     jsonb_build_object(
       'ID', p.public_id, 'Feed', p.feed_id, 'Published', p.is_published,
       'GeoInfo', jsonb_build_object(
-         'Categories', bc.b,
-         'City',    (SELECT j->>'Name' FROM jsonb_array_elements(bc.b) j WHERE j->>'Type' = 'city'),
-         'Country', (SELECT j->>'Name' FROM jsonb_array_elements(bc.b) j WHERE j->>'Type' = 'country'),
+         'Categories', COALESCE(p.categories, bc.b),
+         'City',    COALESCE(p.city,    crumb_name(bc.b, 'city')),
+         'Country', COALESCE(p.country, crumb_name(bc.b, 'country')),
          'CountryCode', loc.country_code, 'Display', p.geo_display, 'LocationID', p.location_id::text,
          'Lat', trim_scale(p.lat)::text, 'Lng', trim_scale(p.lng)::text,
-         'DistanceFromCenter', to_char(ci.distance_km, 'FM990.00') || ' km'),
+         'DistanceFromCenter', to_char(ci.distance_km, 'FM990.00') || ' km')
+         || COALESCE(p.extra->'GeoInfo', '{}'),
       'Property', jsonb_strip_nulls(jsonb_build_object(
          'PropertyName', p.name, 'PropertySlug', p.slug, 'PropertyType', pt.name,
          'PropertyTypeCategoryId', p.property_type_id::text, 'PropertyAttribute', pa.name,
@@ -186,7 +206,6 @@ RETURNS TABLE ("position" int, item jsonb) LANGUAGE sql STABLE SET search_path =
                                       'Reviews', p.review_count, 'Occupancy', p.max_occupancy),
          'Price', p.price, 'CachePrice', p.cache_price,
          'FeatureImage', p.feature_image, 'IsRankedImage', p.is_ranked_image,
-         'Image', p.image, 'ReviewScores', p.review_scores,
          'UpdatedAt', p.source_updated_at,
          'AdultOnly', NULLIF(p.adult_only, false), 'EcoFriendly', NULLIF(p.eco_friendly, false),
          'IsMonthlyStays', NULLIF(p.monthly_stays, false), 'IsPetFriendly', NULLIF(p.pet_friendly, false),
@@ -207,9 +226,13 @@ RETURNS TABLE ("position" int, item jsonb) LANGUAGE sql STABLE SET search_path =
          'PropertyHighlightID', (SELECT h.highlight_id::text FROM property_highlight x JOIN highlight h USING (highlight_id)
                                   WHERE x.property_id = p.property_id AND x.is_primary),
          'PropertyHighlights',  (SELECT jsonb_agg(h.name) FROM property_highlight x JOIN highlight h USING (highlight_id)
-                                  WHERE x.property_id = p.property_id))),
+                                  WHERE x.property_id = p.property_id)))
+                  || jsonb_build_object('Image', p.image, 'ReviewScores', p.review_scores)
+                  || COALESCE(p.extra->'Property', '{}'),
       'Partner', jsonb_build_object('ID', p.partner_id, 'URL', p.partner_url,
-                                    'CacheURL', p.partner_cache_url, 'PropertyType', p.partner_type))
+                                    'CacheURL', p.partner_cache_url, 'PropertyType', p.partner_type)
+                 || COALESCE(p.extra->'Partner', '{}'))
+    || COALESCE(p.extra->'Item', '{}')
   FROM category_item ci
   JOIN property p       ON p.property_id = ci.property_id
   JOIN location loc     ON loc.location_id = p.location_id
@@ -231,12 +254,12 @@ BEGIN
   IF NOT FOUND THEN RETURN NULL; END IF;
 
   SELECT jsonb_strip_nulls(jsonb_build_object(
-      'Breadcrumbs', breadcrumbs(l.location_id),
       'Center', CASE WHEN l.lng IS NULL THEN '{}'::jsonb
                      ELSE jsonb_build_object('Type', 'Point', 'Coordinates', jsonb_build_array(l.lng, l.lat)) END,
-      'City', l.name, 'ShortName', l.name, 'Name', l.display_name, 'CountryCode', l.country_code,
-      'Country', (SELECT j->>'Name' FROM jsonb_array_elements(breadcrumbs(l.location_id)) j WHERE j->>'Type' = 'country'),
-      'State',   (SELECT j->>'Name' FROM jsonb_array_elements(breadcrumbs(l.location_id)) j WHERE j->>'Type' = 'state'),
+      'City', COALESCE(l.city_name, l.name), 'ShortName', COALESCE(l.short_name, l.name),
+      'Name', l.display_name, 'CountryCode', l.country_code,
+      'Country', COALESCE(l.country_name, crumb_name(breadcrumbs(l.location_id), 'country')),
+      'State',   COALESCE(l.state_name,   crumb_name(breadcrumbs(l.location_id), 'state')),
       'Neighborhood', l.neighborhood,
       'Display', to_jsonb(string_to_array(l.slug, '/')),
       'LocationID', l.location_id::text, 'LocationSlug', l.slug, 'LocationType', t.code, 'TypeLevel', t.type_level,
@@ -246,18 +269,21 @@ BEGIN
       'PropertyCount', v_stats.property_count,
       'PropertyCountByDistances', v_stats.property_count_by_km,
       'ActivityCountByDistances', v_stats.activity_count_by_km))
+      || jsonb_build_object('Breadcrumbs', COALESCE(l.breadcrumbs, breadcrumbs(l.location_id)))
+      || COALESCE(l.extra, '{}')
     INTO v_geo
     FROM location l JOIN location_type t USING (type_id) WHERE l.location_id = p_location_id;
 
   v_tail := jsonb_build_object('Success', true,
               'IsRealTimeAvailabilityFound', v_stats.is_realtime_availability_found,
               'ShowFallbackData', v_stats.show_fallback_data)
+         || COALESCE(v_stats.extra->'Root', '{}')
          || CASE WHEN v_stats.sts_route IS NULL THEN '{}'::jsonb
                  ELSE jsonb_build_object('Sts', jsonb_build_object('StsRoute', v_stats.sts_route,
                                                                     'AllFeedRatio', v_stats.all_feed_ratio)) END;
 
   IF NOT p_include_items OR v_stats.result_count = 0 THEN
-    RETURN jsonb_build_object('GeoInfo', v_geo, 'Result', jsonb_build_object('Count', v_stats.result_count)) || v_tail;
+    RETURN jsonb_build_object('GeoInfo', v_geo, 'Result', jsonb_build_object('Count', v_stats.result_count) || COALESCE(v_stats.extra->'Result', '{}')) || v_tail;
   END IF;
 
   SELECT jsonb_agg(item ORDER BY "position"), MAX("position") INTO v_items, v_last
@@ -266,8 +292,9 @@ BEGIN
   RETURN jsonb_build_object('GeoInfo', v_geo,
       'Result', jsonb_strip_nulls(jsonb_build_object(
           'Count', v_stats.result_count, 'UpdatedAt', v_stats.result_updated_at,
-          'Items', COALESCE(v_items, '[]'),
           'NextCursor', CASE WHEN v_last IS NOT NULL AND EXISTS (
               SELECT 1 FROM category_item WHERE location_id = p_location_id AND position > v_last)
-              THEN v_last END))) || v_tail;
+              THEN v_last END))
+          || jsonb_build_object('Items', COALESCE(v_items, '[]'))     -- outside strip_nulls: keep nulls inside items
+          || COALESCE(v_stats.extra->'Result', '{}')) || v_tail;
 END $$;

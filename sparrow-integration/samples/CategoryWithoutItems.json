@@ -1,0 +1,107 @@
+{
+    "GeoInfo": {
+        "ActivityCountByDistances": {
+            "100km": 0,
+            "10km": 0,
+            "20km": 0,
+            "30km": 0,
+            "50km": 0,
+            "5km": 0
+        },
+        "Breadcrumbs": [
+            {
+                "Name": "South Africa",
+                "Slug": "south-africa",
+                "Type": "country",
+                "Display": [
+                    "south-africa"
+                ],
+                "LocationID": "165"
+            },
+            {
+                "Name": "Northern Cape",
+                "Slug": "south-africa/northern-cape",
+                "Type": "state",
+                "Display": [
+                    "south-africa",
+                    "northern-cape"
+                ],
+                "LocationID": "6051474"
+            },
+            {
+                "Name": "Kimberley",
+                "Slug": "south-africa/northern-cape/kimberley",
+                "Type": "city",
+                "Display": [
+                    "south-africa",
+                    "northern-cape",
+                    "kimberley"
+                ],
+                "LocationID": "1819"
+            }
+        ],
+        "Center": {
+            "Coordinates": [
+                24.762627,
+                -28.743435
+            ],
+            "Type": "Point"
+        },
+        "City": "Kimberley",
+        "Country": "South Africa",
+        "CountryCode": "ZA",
+        "Display": [
+            "south-africa",
+            "northern-cape",
+            "kimberley"
+        ],
+        "GooglePlaceId": "ChIJKXnnYtAamx4R_4nrfaMoJo8",
+        "LocationID": "1819",
+        "IsSonderType": true,
+        "Lat": "-28.743435",
+        "Lng": "24.762627",
+        "LocationSlug": "south-africa/northern-cape/kimberley",
+        "LocationType": "city",
+        "PropertyCount": 182,
+        "ShortName": "Kimberley",
+        "Name": "Kimberley, Northern Cape, South Africa",
+        "State": "Northern Cape",
+        "PropertyCountByDistances": {
+            "100km": 0,
+            "10km": 0,
+            "20km": 0,
+            "30km": 0,
+            "50km": 0,
+            "5km": 39
+        },
+        "RadiusInKm": 19.94,
+        "Neighborhood": {},
+        "Ancestors": [
+            "6023185",
+            "165",
+            "6051474",
+            "553248635975750124",
+            "553248635943691639",
+            "1819"
+        ],
+        "TypeLevel": 4,
+        "HgLocationId": "5c17cb55309af",
+        "TripLocationId": "7170",
+        "SlugList": {
+            "en": "south-africa/northern-cape/kimberley",
+            "es": "south-africa/northern-cape/kimberley"
+        }
+    },
+    "Result": {
+        "Count": 0
+    },
+    "Sts": {
+        "StsRoute": "ROW->default->desktop",
+        "AllFeedRatio": {
+            "11": 100
+        }
+    },
+    "IsRealTimeAvailabilityFound": false,
+    "Success": true,
+    "ShowFallbackData": false
+}

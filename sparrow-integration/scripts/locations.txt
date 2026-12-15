@@ -1,0 +1,3 @@
+# one location keyword per line (the location resolver turns each into slug + LocationID)
+Kimberley, South Africa
+Dhaka, Bangladesh

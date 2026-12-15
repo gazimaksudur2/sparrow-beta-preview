@@ -10,8 +10,8 @@
 locations.txt, one entry per line (# comments allowed). Two forms:
   Kimberley, South Africa                          -> resolved via GET /location?keyword=...
   south-africa:northern-cape:kimberley:1819        -> used directly (skips the resolver; handy if it misbehaves)
-Keyword entries use the resolver's LocationSlug as-is (it may already include the ID).
-The LocationID determines the saved filename. Direct entries are sent as written.
+Keyword entries use the resolver's LocationSlug, adding its LocationID only when absent.
+The resolver's LocationID determines the saved filename. Direct entries are sent as written.
 Failures print the HTTP status, the URL (never the key) and the start of the response body.
 """
 import argparse, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
@@ -58,6 +58,26 @@ def resolve(keyword, debug):
     return slug.strip("/").replace("/", ":"), str(lid)
 
 
+def category_path(slug, location_id):
+    path = slug.strip("/").replace("/", ":")
+    if not path:
+        raise ApiError("location response has an empty slug")
+    if not path.rsplit(":", 1)[-1].isdigit():
+        path += ":" + str(location_id)
+    return path
+
+
+def report_location_id_mismatch(data, expected_id, source, location):
+    geo = data.get("GeoInfo") or {}
+    payload_id = geo.get("LocationID")
+    if payload_id is not None and str(payload_id) != str(expected_id):
+        print(
+            f"WARNING {location!r}: {source} LocationID {expected_id} differs from "
+            f"payload GeoInfo.LocationID {payload_id}; payload saved unchanged",
+            file=sys.stderr,
+        )
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("locations")
@@ -79,13 +99,18 @@ def main():
             if DIRECT.match(kw):
                 path = kw
                 location_id = kw.rsplit(":", 1)[1]
+                id_source = "direct slug"
             else:
-                path, location_id = resolve(kw, a.debug)
+                slug, location_id = resolve(kw, a.debug)
+                path = category_path(slug, location_id)
+                id_source = "resolver"
             time.sleep(a.delay)
             data = get(f"{BASE}/category/details/{path}?items=true", a.debug)
+            report_location_id_mismatch(data, location_id, id_source, kw)
             n = len(data.get("Result", {}).get("Items", []))
             fn = os.path.join(a.out, f"{location_id}.json")
-            json.dump(data, open(fn, "w"), ensure_ascii=False, indent=1)
+            with open(fn, "w", encoding="utf-8") as output:
+                json.dump(data, output, ensure_ascii=False, indent=1)
             print(f"ok   {kw!r:40} -> {path} [LocationID {location_id}]  ({n} items) -> {fn}")
         except ApiError as e:
             failed += 1

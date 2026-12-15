@@ -79,6 +79,9 @@ func TestClearPropertyTilesFromHomeResponse(t *testing.T) {
 		t.Fatal(err)
 	}
 	raw, err := os.ReadFile(filepath.Join(root, "api", "home.json"))
+	if os.IsNotExist(err) {
+		t.Skip("api/home.json is an optional local CDN fixture")
+	}
 	if err != nil {
 		t.Fatal(err)
 	}
