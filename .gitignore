@@ -2,3 +2,5 @@ responses/
 api/
 *CONTEXT.md
 scraped/
+__pycache__/
+.venv/

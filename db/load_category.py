@@ -52,8 +52,30 @@ def load_category_geo(cur, g):
                  Json(g["SlugList"]) if g.get("SlugList") else None, Json(g.get("Neighborhood") or {}),
                  g.get("GooglePlaceId"), g.get("HgLocationId"), g.get("TripLocationId"),
                  bool(g.get("IsSonderType")), Json(g.get("Breadcrumbs")), g.get("City"), g.get("ShortName"), g.get("Country"),
-                 g.get("State"), Json(leftover(g, "GeoInfo")), loc_id))
+                 g.get("State"), Json({**leftover(g, "GeoInfo"), **explicit_nulls(g, ("City", "ShortName", "Country", "State"))}),
+                 loc_id))
     return loc_id
+
+
+def ensure_highlight(cur, name, source_id):
+    """The source gives an id only for the primary highlight; other names get a generated id (>= 1000)."""
+    cur.execute("SELECT highlight_id FROM highlight WHERE name=%s", (name,))
+    row = cur.fetchone()
+    if row:
+        if source_id is not None and row[0] != int(source_id) and row[0] >= 1000:
+            # the name was first seen without an id (generated); now the real source id is known -> re-key
+            cur.execute("SELECT 1 FROM highlight WHERE highlight_id=%s", (int(source_id),))
+            if cur.fetchone() is None:
+                cur.execute("UPDATE highlight SET highlight_id=%s WHERE name=%s", (int(source_id), name))
+                return int(source_id)
+        return row[0]
+    if source_id is not None:
+        cur.execute("INSERT INTO highlight(highlight_id, name) OVERRIDING SYSTEM VALUE VALUES (%s,%s) "
+                    "ON CONFLICT (highlight_id) DO UPDATE SET name=EXCLUDED.name RETURNING highlight_id",
+                    (int(source_id), name))
+    else:
+        cur.execute("INSERT INTO highlight(name) VALUES (%s) RETURNING highlight_id", (name,))
+    return cur.fetchone()[0]
 
 
 def load_item(cur, it):
@@ -68,7 +90,8 @@ def load_item(cur, it):
     attr = lookup_id(cur, "property_attribute", "attribute_id", "name", p["PropertyAttribute"]) \
         if p.get("PropertyAttribute") else None
     c, b = p.get("Counts", {}), (lambda k: bool(p.get(k)))
-    extra = {sec: v for sec, v in (("Item", leftover(it, "item")), ("GeoInfo", leftover(g, "item.GeoInfo")),
+    extra = {sec: v for sec, v in (("Item", leftover(it, "item")),
+                                   ("GeoInfo", {**leftover(g, "item.GeoInfo"), **explicit_nulls(g, ("City", "Country"))}),
                                    ("Property", leftover(p, "Property")), ("Partner", leftover(pr, "Partner"))) if v}
     cur.execute("""
         INSERT INTO property(public_id, feed_id, partner_id, is_published, location_id, geo_display, categories, city, country, extra, lat, lng,
@@ -114,16 +137,11 @@ def load_item(cur, it):
         cur.execute("INSERT INTO property_amenity VALUES (%s,%s,%s)", (pid, int(aid), top.get(aid)))
 
     cur.execute("DELETE FROM property_highlight WHERE property_id=%s", (pid,))
-    for h in p.get("PropertyHighlights", []):
+    for pos, h in enumerate(p.get("PropertyHighlights", []), 1):
         primary = h == p.get("PropertyHighlight")
-        if primary:                      # source only gives the id of the primary highlight
-            hid = lookup_id(cur, "highlight", "highlight_id", "name", h, p["PropertyHighlightID"])
-        else:
-            cur.execute("SELECT highlight_id FROM highlight WHERE name=%s", (h,))
-            row = cur.fetchone()
-            hid = row[0] if row else None
-        if hid:
-            cur.execute("INSERT INTO property_highlight VALUES (%s,%s,%s)", (pid, hid, primary))
+        hid = ensure_highlight(cur, h, p.get("PropertyHighlightID") if primary else None)
+        cur.execute("INSERT INTO property_highlight(property_id, highlight_id, is_primary, position) "
+                    "VALUES (%s,%s,%s,%s) ON CONFLICT DO NOTHING", (pid, hid, primary, pos))
     return pid
 
 
@@ -145,6 +163,11 @@ KNOWN = {  # every key the schema maps; anything else in a scraped file is repor
                  "PropertyHighlight", "PropertyHighlightID", "PropertyHighlights"},
     "Partner": {"ID", "URL", "CacheURL", "PropertyType"},
 }
+
+
+def explicit_nulls(obj, keys):
+    """Keys that are present with value null in the source (column NULL can't tell 'absent' from 'null')."""
+    return {k: None for k in keys if k in obj and obj[k] is None}
 
 
 def leftover(obj, key):

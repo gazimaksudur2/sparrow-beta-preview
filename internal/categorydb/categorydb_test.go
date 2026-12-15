@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"strconv"
 	"testing"
 )
 
@@ -27,6 +28,14 @@ func TestDetails(t *testing.T) {
 	dsn := os.Getenv("CATEGORYDB_TEST_DSN")
 	if dsn == "" {
 		t.Skip("CATEGORYDB_TEST_DSN not set")
+	}
+	locationID := int64(1819)
+	if raw := os.Getenv("CATEGORYDB_TEST_LOCATION_ID"); raw != "" {
+		parsed, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil || parsed <= 0 {
+			t.Fatalf("CATEGORYDB_TEST_LOCATION_ID must be a positive integer, got %q", raw)
+		}
+		locationID = parsed
 	}
 	s, err := Open(dsn)
 	if err != nil {
@@ -55,18 +64,28 @@ func TestDetails(t *testing.T) {
 		return r
 	}
 
-	p1 := get(1819, true, 0)
-	if p1.GeoInfo.LocationID != "1819" || len(p1.Result.Items) == 0 {
+	p1raw, err := s.Details(ctx, locationID, true, 0)
+	if errors.Is(err, ErrNotFound) {
+		t.Skipf("CATEGORYDB_TEST_LOCATION_ID=%d is absent from the test database", locationID)
+	}
+	if err != nil {
+		t.Fatalf("Details(%d): %v", locationID, err)
+	}
+	var p1 resp
+	if err := json.Unmarshal(p1raw, &p1); err != nil {
+		t.Fatal(err)
+	}
+	if p1.GeoInfo.LocationID != strconv.FormatInt(locationID, 10) || len(p1.Result.Items) == 0 {
 		t.Fatalf("unexpected page 1: %+v", p1.GeoInfo)
 	}
-	if len(get(1819, false, 0).Result.Items) != 0 {
+	if len(get(locationID, false, 0).Result.Items) != 0 {
 		t.Error("items=false must not return items")
 	}
 	if _, err := s.Details(ctx, 99999999, true, 0); !errors.Is(err, ErrNotFound) {
 		t.Errorf("want ErrNotFound, got %v", err)
 	}
 	if p1.Result.NextCursor > 0 { // paginated: next page must not repeat page 1
-		p2 := get(1819, true, p1.Result.NextCursor)
+		p2 := get(locationID, true, p1.Result.NextCursor)
 		if len(p2.Result.Items) == 0 {
 			t.Error("cursor page empty")
 		}

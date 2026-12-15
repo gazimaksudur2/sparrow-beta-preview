@@ -22,6 +22,21 @@ HEADERS = {"Accept": "application/json", "Origin": os.environ.get("TRAVEL_API_OR
 DIRECT = re.compile(r"^[A-Za-z0-9._\-]+(:[A-Za-z0-9._\-]+)*:\d+$")    # a:b:c:<numeric id>
 
 
+def load_config(conf_path):
+    values = {}
+    with open(conf_path, encoding="utf-8") as config_file:
+        for raw in config_file:
+            line = raw.strip()
+            if not line or line.startswith("#"):
+                continue
+            line = re.sub(r"^export\s+", "", line)
+            if "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            values[key.strip()] = value.strip().strip("\"'")
+    return values
+
+
 class ApiError(Exception):
     pass
 
@@ -31,26 +46,50 @@ def snippet(b, n=300):
     return " ".join(s.split())[:n]
 
 
-def get(url, debug=False):
+def get(url, debug=False, timeout=60, connect_timeout=10, retries=3):
     if debug:
         print(f"  GET {url}", file=sys.stderr)
-    try:
-        with urllib.request.urlopen(urllib.request.Request(url, headers=HEADERS), timeout=30) as r:
-            body = r.read()
-            if debug:
-                print(f"  -> {r.status}, {len(body)} bytes", file=sys.stderr)
-    except urllib.error.HTTPError as e:
-        raise ApiError(f"HTTP {e.code} for {url} :: {snippet(e.read())}")
-    except urllib.error.URLError as e:
-        raise ApiError(f"cannot reach {url} :: {e.reason}")
+    attempts = retries + 1
+    for attempt in range(attempts):
+        try:
+            with urllib.request.urlopen(
+                urllib.request.Request(url, headers=HEADERS),
+                timeout=timeout,
+            ) as r:
+                body = r.read()
+                if debug:
+                    print(f"  -> {r.status}, {len(body)} bytes", file=sys.stderr)
+            break
+        except urllib.error.HTTPError as e:
+            status = e.code
+            response_body = e.read()
+            if 500 <= status <= 599 and attempt < retries:
+                time.sleep(2 ** attempt)
+                continue
+            raise ApiError(f"HTTP {status} for {url} :: {snippet(response_body)}")
+        except urllib.error.URLError as e:
+            reason = str(e.reason)
+            timed_out = isinstance(e.reason, TimeoutError) or "timed out" in reason.lower()
+            if timed_out and attempt < retries:
+                time.sleep(2 ** attempt)
+                continue
+            raise ApiError(f"cannot reach {url} :: {e.reason}")
+    else:
+        raise ApiError(f"cannot reach {url}")
     try:
         return json.loads(body)
     except ValueError:
         raise ApiError(f"non-JSON response from {url} :: {snippet(body)}")
 
 
-def resolve(keyword, debug):
-    data = get(f"{BASE}/location?keyword={urllib.parse.quote(keyword)}", debug)
+def resolve(keyword, debug, timeout=60, connect_timeout=10, retries=3):
+    data = get(
+        f"{BASE}/location?keyword={urllib.parse.quote(keyword)}",
+        debug,
+        timeout,
+        connect_timeout,
+        retries,
+    )
     geo = data.get("GeoInfo") or {}
     slug, lid = geo.get("LocationSlug") or geo.get("Slug"), geo.get("LocationID")
     if not slug or not lid:
@@ -82,9 +121,22 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("locations")
     ap.add_argument("--out", default="scraped")
+    ap.add_argument("--conf", default="conf/app.conf", help="config file for values missing from the environment")
     ap.add_argument("--delay", type=float, default=1.0, help="seconds between requests (be polite)")
+    ap.add_argument("--timeout", type=float, default=60, help="response timeout in seconds")
+    ap.add_argument("--connect-timeout", type=float, default=10, help="connection timeout in seconds")
+    ap.add_argument("--retries", type=int, default=3, help="retry count for timeouts and HTTP 5xx responses")
     ap.add_argument("--debug", action="store_true", help="print every URL + status (never the API key)")
     a = ap.parse_args()
+    config = load_config(a.conf) if os.path.isfile(a.conf) else {}
+    global BASE, HEADERS
+    BASE = os.environ.get("TRAVEL_API_URL") or config.get("TRAVEL_API_URL") or config.get("travelapiurl") or ""
+    HEADERS = {
+        "Accept": "application/json",
+        "Origin": os.environ.get("TRAVEL_API_ORIGIN") or config.get("TRAVEL_API_ORIGIN") or config.get("travelapiorigin") or "",
+        "X-Api-Key": os.environ.get("X_API_KEY") or config.get("X_API_KEY") or config.get("xapikey") or "",
+    }
+    BASE = BASE.rstrip("/")
     missing = [k for k, v in (("TRAVEL_API_URL", BASE), ("TRAVEL_API_ORIGIN", HEADERS["Origin"]),
                               ("X_API_KEY", HEADERS["X-Api-Key"])) if not v]
     if missing:
@@ -101,11 +153,17 @@ def main():
                 location_id = kw.rsplit(":", 1)[1]
                 id_source = "direct slug"
             else:
-                slug, location_id = resolve(kw, a.debug)
+                slug, location_id = resolve(kw, a.debug, a.timeout, a.connect_timeout, a.retries)
                 path = category_path(slug, location_id)
                 id_source = "resolver"
             time.sleep(a.delay)
-            data = get(f"{BASE}/category/details/{path}?items=true", a.debug)
+            data = get(
+                f"{BASE}/category/details/{path}?items=true",
+                a.debug,
+                a.timeout,
+                a.connect_timeout,
+                a.retries,
+            )
             report_location_id_mismatch(data, location_id, id_source, kw)
             n = len(data.get("Result", {}).get("Items", []))
             fn = os.path.join(a.out, f"{location_id}.json")

@@ -71,6 +71,26 @@ Auth failures return `401 {"error":"unauthorized"}`. Missing location returns `4
 go run .
 ```
 
+## Scraping and loading categories
+
+Upstream scraping requires office-network access. Set `TRAVEL_API_URL`,
+`TRAVEL_API_ORIGIN`, and `X_API_KEY` as environment variables (or in
+`conf/app.conf`). Then run:
+
+```bash
+python3 scripts/scrape_categories.py scripts/locations.txt --out scraped --delay 2 --debug
+python3 db/load_category.py --dsn "<owner-DSN>" scraped/*.json
+```
+
+Keep `scraped/*.json` exactly as returned; they are ignored by git. Backups
+belong outside the repository, for example
+`~/sparrow-scraped-backup/<timestamp>/`.
+
+Add a location by appending one keyword to `scripts/locations.txt`, or a
+pre-resolved slug with its numeric ID. Scraper retries timeouts and HTTP 5xx
+responses with exponential backoff; `--timeout`, `--connect-timeout`, and
+`--retries` can override the defaults.
+
 ## Smoke test
 
 ```bash
@@ -95,6 +115,6 @@ category functions were fixed (crash when a breadcrumb chain contains several `c
 Because everything in the DB is derived from `scraped/*.json`, the simplest upgrade is a rebuild:
 
     docker compose down -v && docker compose up -d      # re-applies db/schema.sql + db/roles.sql
-    python3 db/load_category.py --dsn "postgresql://sparrow:sparrow@localhost:5432/sparrow" scraped/*.json
+    python3 db/load_category.py --dsn "<owner-DSN>" scraped/*.json
 
 `scraped/*.json` must be the payloads exactly as the upstream API returned them (the loader never needs them edited).
