@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 )
@@ -204,6 +205,39 @@ func TestCategoryBaseSplit(t *testing.T) {
 	}
 	if upstreamCategoryCalls != 1 {
 		t.Fatalf("category fallback expected one upstream call, got %d", upstreamCategoryCalls)
+	}
+}
+
+func TestCategoryDetailsJSONPreservesUpstreamResponse(t *testing.T) {
+	const response = `{"Success":true,"Extra":{"kept":true},"Result":{"Count":7}}`
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/category/details/canada:ontario:toronto:1819" {
+			t.Errorf("unexpected path %q", r.URL.Path)
+		}
+		if got := r.URL.Query().Get("items"); got != "false" {
+			t.Errorf("items query = %q", got)
+		}
+		if got := r.URL.Query().Get("cursor"); got != "24" {
+			t.Errorf("cursor query = %q", got)
+		}
+		if r.Header.Get("Origin") != "ownerdirect.com" ||
+			r.Header.Get("X-Api-Key") != "test-key" {
+			t.Errorf("missing upstream auth headers: %#v", r.Header)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(response))
+	}))
+	defer srv.Close()
+
+	client := NewClient(srv.URL+"/v1", "ownerdirect.com", "test-key")
+	raw, err := client.CategoryDetailsJSON(context.Background(),
+		"canada:ontario:toronto:1819",
+		url.Values{"items": {"false"}, "cursor": {"24"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(raw) != response {
+		t.Fatalf("response was reshaped: %s", raw)
 	}
 }
 

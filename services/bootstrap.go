@@ -25,7 +25,6 @@ type App struct {
 	TravelAPIURL    string
 	TravelAPIOrigin string
 	APIKey          string
-	PGDSN           string
 	CategoryAPIURL  string
 	Cache           *cache.TTLLRU
 	CDN             *cdn.Client
@@ -71,10 +70,6 @@ func Init() (*App, error) {
 		return nil, fmt.Errorf("xapikey is required")
 	}
 
-	pgdsn, err := optionalConfigOrEnv("PG_DSN", "pgdsn")
-	if err != nil {
-		return nil, err
-	}
 	categoryAPIURL, err := optionalConfigOrEnv("CATEGORY_API_URL", "categoryapiurl")
 	if err != nil {
 		return nil, err
@@ -91,7 +86,6 @@ func Init() (*App, error) {
 		TravelAPIURL:    travelURL,
 		TravelAPIOrigin: travelOrigin,
 		APIKey:          apiKey,
-		PGDSN:           pgdsn,
 		CategoryAPIURL:  categoryAPIURL,
 		Cache:           responseCache,
 		CDN:             cdnClient,

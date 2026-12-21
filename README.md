@@ -29,10 +29,9 @@ images/
 | `travelapiurl` | TravelAPI base (`.../v1`) |
 | `travelapiorigin` | `Origin` header on TravelAPI `/location` and `/category/details` |
 | `xapikey` | Shared API key for TravelAPI + `/api/v1/get-activities` |
-| `pgdsn` | PostgreSQL DSN for the read-only `sparrow_api` role (empty disables category DB) |
-| `categoryapiurl` | Optional local base for `/category/details` (`http://localhost:8080/v1`) |
+| `categoryapiurl` | Upstream TravelAPI base for `/category/details`; defaults to `travelapiurl` when empty |
 
-Env overrides: `CDN_BASE_URL`, `ORIGIN_URL`, `TRAVEL_API_URL`, `TRAVEL_API_ORIGIN`, `X_API_KEY`, `PG_DSN`, `CATEGORY_API_URL`, `PORT`.
+Env overrides: `CDN_BASE_URL`, `ORIGIN_URL`, `TRAVEL_API_URL`, `TRAVEL_API_ORIGIN`, `X_API_KEY`, `CATEGORY_API_URL`, `PORT`.
 
 TravelAPI calls always send `Accept: application/json`, `Origin`, and `X-Api-Key`. Category uses `?items=true` (boolean include-flag — not a page size; omit → empty `Result`, numeric like `12` → 400). Listings are nested (`Result.Items[].Property` / `Partner` / `GeoInfo`); `FeatureImage` resolves via `PropertyImageURL` against `https://imgservice.varoom.com` (`.jpg` → `/640x417/…`, otherwise `/jpg/…`). Home tile hydration probes each final image URL (HEAD, then ranged GET) and only displays listings that return 200/206, then caps with `total_tiles`.
 
@@ -61,9 +60,9 @@ If TravelAPI fails or returns no listings for a block, its stable `tiles_block_i
 | GET | `/api/v1/cache` | LRU cache status |
 | GET | `/api/v1/routes` | Route resolution rules |
 | GET | `/api/v1/get-activities/:location` | TravelAPI category details (`?items=true`). Requires header `X-Api-Key`. |
-| GET | `/v1/category/details/:slug` | PostgreSQL-backed category details. Requires `X-Api-Key`; `:slug` must be the upstream colon-delimited location slug plus its numeric location ID (for example `south-africa:northern-cape:kimberley:1819`). Supports `items=true|false|1|0` and a non-negative 32-bit `cursor`. The slug and ID must both match a location in PostgreSQL. |
+| GET | `/v1/category/details/:slug` | Authenticated proxy to the configured upstream category API. Requires `X-Api-Key`; `:slug` is the upstream colon-delimited location slug plus its numeric location ID (for example `south-africa:northern-cape:kimberley:1819`). Supports `items=true|false|1|0` and a non-negative 32-bit `cursor`. The upstream response is returned without reshaping. |
 
-Invalid authentication returns `401 {"error":"unauthorized"}`; malformed slugs or query parameters return `400`; a valid slug with no matching category data returns `404`; an unavailable database returns `503`; and unexpected database errors return `500`. Success returns the category response JSON shaped by PostgreSQL to match the upstream API; property category breadcrumbs remain sourced from the stored property data.
+Invalid authentication returns `401 {"error":"unauthorized"}`; malformed slugs or query parameters return `400`; unavailable services return `503`; and upstream failures return `502`.
 
 ## Run
 
@@ -71,17 +70,17 @@ Invalid authentication returns `401 {"error":"unauthorized"}`; malformed slugs o
 go run .
 ```
 
-## Scraping and loading categories
+## Scraping categories
 
 Upstream scraping requires office-network access. The scraper reads
 `TRAVEL_API_URL`, `TRAVEL_API_ORIGIN`, and `X_API_KEY` from the environment,
 falling back to `conf/app.conf`; use `--conf` to select another config file.
+The application requests category data live from the upstream URL in
+`categoryapiurl`; scraping is only needed to save local JSON snapshots.
 Run:
 
 ```bash
 python3 scripts/scrape_categories.py scripts/locations.txt --conf conf/app.conf --out scraped --delay 2 --debug --skip-existing
-python3 db/load_category.py --dsn "<owner-DSN>" scraped/*.json
-python3 db/check_roundtrip.py --dsn "<owner-DSN>" scraped/*.json
 ```
 
 Keep `scraped/*.json` exactly as returned; they are ignored by git. Backups
@@ -93,17 +92,13 @@ belong outside the repository, for example
 exponential backoff; `--timeout`, `--connect-timeout`, and `--retries` can
 override the defaults.
 
-To add a location, append a keyword (or exact direct `a:b:c:<id>` path), scrape,
-then load:
+To add a location snapshot, append a keyword (or exact direct `a:b:c:<id>` path)
+and scrape:
 
 ```bash
 printf '%s\n' 'Banff, Alberta, Canada' >> scripts/locations.txt
 python3 scripts/scrape_categories.py scripts/locations.txt --conf conf/app.conf --out scraped --delay 2 --skip-existing
-python3 db/load_category.py --dsn "<owner-DSN>" scraped/*.json
 ```
-
-`db/testdata/*.json` contains synthetic round-trip fixtures; load them into a
-fresh database and check them with `db/check_roundtrip.py` before real data.
 
 Some resolver alternatives returned a related sub-location rather than the
 requested destination. These are retained as partial categories, not counted
@@ -138,14 +133,3 @@ curl -s -o /dev/null -w "%{http_code}\n" -H 'X-Api-Key: wrong' 'http://localhost
 ## Cache
 
 In-memory LRU, max size **3**, TTL **5 minutes**, keyed by fragment slug.
-
-# Upgrading an existing demo database to this schema
-
-The schema gained columns (`extra`, `breadcrumbs`, `categories`, `city`, `country`, ...) and the
-category functions were fixed (crash when a breadcrumb chain contains several `city` entries).
-Because everything in the DB is derived from `scraped/*.json`, the simplest upgrade is a rebuild:
-
-    docker compose down -v && docker compose up -d      # re-applies db/schema.sql + db/roles.sql
-    python3 db/load_category.py --dsn "<owner-DSN>" scraped/*.json
-
-`scraped/*.json` must be the payloads exactly as the upstream API returned them (the loader never needs them edited).

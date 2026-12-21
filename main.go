@@ -7,8 +7,6 @@ import (
 
 	"github.com/beego/beego/v2/server/web"
 
-	"sparrowPresto/controllers"
-	"sparrowPresto/internal/categorydb"
 	"sparrowPresto/routers"
 	"sparrowPresto/services"
 )
@@ -22,15 +20,6 @@ func main() {
 
 	if err := routers.Init(); err != nil {
 		log.Fatalf("register routes: %v", err)
-	}
-
-	if app.PGDSN != "" {
-		store, err := categorydb.Open(app.PGDSN)
-		if err != nil {
-			log.Fatalf("category database: %v", err)
-		}
-		defer store.Close()
-		controllers.CategoryStore = store
 	}
 
 	web.BConfig.AppName = "sparrowPresto"

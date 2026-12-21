@@ -1,20 +1,21 @@
 package controllers
 
 import (
-	"errors"
+	"context"
+	"net/url"
 	"strconv"
+	"strings"
+	"time"
 
 	"github.com/beego/beego/v2/core/logs"
 	"github.com/beego/beego/v2/server/web"
 
-	"sparrowPresto/internal/categorydb"
 	"sparrowPresto/services"
 )
 
-// CategoryStore is assigned once in main.go after categorydb.Open().
-var CategoryStore *categorydb.Store
+const categoryDetailsTimeout = 20 * time.Second
 
-// CategoryController serves GET /v1/category/details/:slug  (same contract as the upstream TravelAPI).
+// CategoryController proxies GET /v1/category/details/:slug to the configured TravelAPI.
 type CategoryController struct{ web.Controller }
 
 func (c *CategoryController) fail(status int, msg string) {
@@ -24,18 +25,22 @@ func (c *CategoryController) fail(status int, msg string) {
 }
 
 func (c *CategoryController) Details() {
-	// 1. auth: same shared key your app already uses (conf `xapikey`)
 	app := services.Get()
-	want := ""
-	if app != nil {
-		want = app.APIKey
+	if app == nil || app.Travel == nil {
+		c.fail(503, "services not initialized")
+		return
 	}
+	want := app.APIKey
 	got := c.Ctx.Input.Header("X-Api-Key")
 	if !authorizeAPIKey(got, want) {
 		c.fail(401, "unauthorized")
 		return
 	}
 	slug := c.Ctx.Input.Param(":slug")
+	if !validCategorySlug(slug) {
+		c.fail(400, "invalid category slug")
+		return
+	}
 
 	// ?items=true|false (boolean flag, not a page size; omitted = no items; "12" -> 400)
 	includeItems := false
@@ -59,23 +64,42 @@ func (c *CategoryController) Details() {
 		cursor = int(parsed)
 	}
 
-	if CategoryStore == nil {
-		c.fail(503, "category database not configured")
+	query := url.Values{}
+	query.Set("items", strconv.FormatBool(includeItems))
+	if c.GetString("cursor") != "" {
+		query.Set("cursor", strconv.Itoa(cursor))
+	}
+	ctx, cancel := context.WithTimeout(c.Ctx.Request.Context(), categoryDetailsTimeout)
+	defer cancel()
+
+	raw, err := app.Travel.CategoryDetailsJSON(ctx, slug, query)
+	if err != nil {
+		logs.Error("[categoryapi] slug=%q: %v", slug, err)
+		c.fail(502, "category API request failed")
 		return
 	}
 
-	raw, err := CategoryStore.Details(c.Ctx.Request.Context(), slug, includeItems, cursor)
-	switch {
-	case errors.Is(err, categorydb.ErrBadSlug):
-		c.fail(400, "invalid category slug")
-	case errors.Is(err, categorydb.ErrNotFound):
-		c.fail(404, "category not found")
-	case err != nil:
-		logs.Error("[categorydb] slug=%q: %v", slug, err)
-		c.fail(500, "internal error")
-	default:
-		c.Ctx.Output.Header("Content-Type", "application/json; charset=utf-8")
-		c.Ctx.Output.SetStatus(200)
-		_ = c.Ctx.Output.Body([]byte(raw)) // database JSON is returned byte-for-byte
+	c.Ctx.Output.Header("Content-Type", "application/json; charset=utf-8")
+	c.Ctx.Output.SetStatus(200)
+	_ = c.Ctx.Output.Body(raw)
+}
+
+func validCategorySlug(slug string) bool {
+	parts := strings.Split(slug, ":")
+	if len(parts) < 2 {
+		return false
 	}
+	for _, part := range parts {
+		if part == "" {
+			return false
+		}
+		for _, r := range part {
+			if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' ||
+				r >= '0' && r <= '9' || r == '.' || r == '_' || r == '-') {
+				return false
+			}
+		}
+	}
+	id, err := strconv.ParseInt(parts[len(parts)-1], 10, 64)
+	return err == nil && id > 0
 }

@@ -5,7 +5,6 @@
   export TRAVEL_API_ORIGIN=rentbyowner.com     # same as `travelapiorigin`
   export X_API_KEY=...                         # the REAL key (same as the running app's X_API_KEY)
   python scripts/scrape_categories.py scripts/locations.txt --out scraped [--debug]
-  python db/load_category.py --dsn "$PG_DSN" scraped/*.json
 
 locations.txt, one entry per line (# comments allowed). Two forms:
   Kimberley, South Africa                          -> resolved via GET /location?keyword=...

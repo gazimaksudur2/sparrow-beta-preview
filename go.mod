@@ -2,10 +2,7 @@ module sparrowPresto
 
 go 1.24.2
 
-require (
-	github.com/beego/beego/v2 v2.3.10
-	github.com/lib/pq v1.10.9
-)
+require github.com/beego/beego/v2 v2.3.10
 
 require (
 	github.com/beorn7/perks v1.0.1 // indirect

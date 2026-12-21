@@ -573,6 +573,32 @@ func (c *Client) CategoryDetails(ctx context.Context, locationSlug string) (*Cat
 	return &out, nil
 }
 
+// CategoryDetailsJSON returns the upstream category response without reshaping it.
+func (c *Client) CategoryDetailsJSON(ctx context.Context, locationSlug string, query url.Values) ([]byte, error) {
+	locationSlug = strings.TrimSpace(locationSlug)
+	if locationSlug == "" {
+		return nil, fmt.Errorf("location slug is required")
+	}
+	categoryBaseURL := c.categoryBaseURL
+	if categoryBaseURL == "" {
+		categoryBaseURL = c.baseURL
+	}
+	u, err := url.Parse(fmt.Sprintf("%s/category/details/%s",
+		strings.TrimRight(categoryBaseURL, "/"), ColonizeSlug(locationSlug)))
+	if err != nil {
+		return nil, fmt.Errorf("build category URL: %w", err)
+	}
+	u.RawQuery = query.Encode()
+	raw, err := c.getRaw(ctx, "category", u.String())
+	if err != nil {
+		return nil, err
+	}
+	if !json.Valid(raw) {
+		return nil, fmt.Errorf("decode %s: invalid JSON", u.String())
+	}
+	return raw, nil
+}
+
 // GetActivities resolves location then fetches category details.
 func (c *Client) GetActivities(ctx context.Context, location string) (*CategoryResponse, error) {
 	log.Printf("[travelapi] get-activities start location=%q", location)
@@ -607,13 +633,26 @@ func appendLocationID(slug, locationID string) string {
 }
 
 func (c *Client) getJSON(ctx context.Context, op, rawURL string, dest any) error {
+	body, err := c.getRaw(ctx, op, rawURL)
+	if err != nil {
+		return err
+	}
+	if err := json.Unmarshal(body, dest); err != nil {
+		log.Printf("[travelapi] request error op=%s stage=decode bytes=%d err=%v",
+			op, len(body), err)
+		return fmt.Errorf("decode %s: %w", rawURL, err)
+	}
+	return nil
+}
+
+func (c *Client) getRaw(ctx context.Context, op, rawURL string) ([]byte, error) {
 	start := time.Now()
 	log.Printf("[travelapi] request start op=%s origin=%q url=%s", op, c.origin, rawURL)
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
 	if err != nil {
 		log.Printf("[travelapi] request error op=%s stage=build elapsed=%s err=%v", op, time.Since(start).Round(time.Millisecond), err)
-		return fmt.Errorf("build request: %w", err)
+		return nil, fmt.Errorf("build request: %w", err)
 	}
 	req.Header.Set("Accept", "application/json")
 	// TravelAPI expects Origin + X-Api-Key on both /location and /category/details.
@@ -627,7 +666,7 @@ func (c *Client) getJSON(ctx context.Context, op, rawURL string, dest any) error
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
 		log.Printf("[travelapi] request error op=%s stage=http elapsed=%s err=%v", op, time.Since(start).Round(time.Millisecond), err)
-		return fmt.Errorf("GET %s: %w", rawURL, err)
+		return nil, fmt.Errorf("GET %s: %w", rawURL, err)
 	}
 	defer resp.Body.Close()
 
@@ -635,7 +674,7 @@ func (c *Client) getJSON(ctx context.Context, op, rawURL string, dest any) error
 	if err != nil {
 		log.Printf("[travelapi] request error op=%s stage=read status=%d elapsed=%s err=%v",
 			op, resp.StatusCode, time.Since(start).Round(time.Millisecond), err)
-		return fmt.Errorf("read %s: %w", rawURL, err)
+		return nil, fmt.Errorf("read %s: %w", rawURL, err)
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		snippet := strings.TrimSpace(string(body))
@@ -645,16 +684,11 @@ func (c *Client) getJSON(ctx context.Context, op, rawURL string, dest any) error
 		log.Printf("[travelapi] request error op=%s stage=status status=%d bytes=%d elapsed=%s body=%q",
 			op, resp.StatusCode, len(body), time.Since(start).Round(time.Millisecond), snippet)
 		if snippet != "" {
-			return fmt.Errorf("upstream status %d for %s: %s", resp.StatusCode, rawURL, snippet)
+			return nil, fmt.Errorf("upstream status %d for %s: %s", resp.StatusCode, rawURL, snippet)
 		}
-		return fmt.Errorf("upstream status %d for %s", resp.StatusCode, rawURL)
-	}
-	if err := json.Unmarshal(body, dest); err != nil {
-		log.Printf("[travelapi] request error op=%s stage=decode status=%d bytes=%d elapsed=%s err=%v",
-			op, resp.StatusCode, len(body), time.Since(start).Round(time.Millisecond), err)
-		return fmt.Errorf("decode %s: %w", rawURL, err)
+		return nil, fmt.Errorf("upstream status %d for %s", resp.StatusCode, rawURL)
 	}
 	log.Printf("[travelapi] request ok op=%s status=%d bytes=%d elapsed=%s",
 		op, resp.StatusCode, len(body), time.Since(start).Round(time.Millisecond))
-	return nil
+	return body, nil
 }
