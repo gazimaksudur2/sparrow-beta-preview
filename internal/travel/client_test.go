@@ -154,6 +154,41 @@ func TestGetActivities(t *testing.T) {
 	}
 }
 
+func TestSetCategoryBaseURLUsedByGetActivities(t *testing.T) {
+	locationCalls := 0
+	categoryCalls := 0
+
+	location := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		locationCalls++
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"GeoInfo": map[string]any{"LocationID": "1819"},
+			"Slug":    "canada/ontario/toronto",
+		})
+	}))
+	defer location.Close()
+
+	category := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		categoryCalls++
+		if r.URL.Path != "/v1/category/details/canada:ontario:toronto:1819" {
+			t.Errorf("unexpected category path %q", r.URL.Path)
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"Success": true})
+	}))
+	defer category.Close()
+
+	client := NewClient(location.URL+"/v1", "ownerdirect.com", "test-key")
+	client.SetCategoryBaseURL(category.URL + "/v1")
+	if _, err := client.GetActivities(context.Background(), "Toronto"); err != nil {
+		t.Fatal(err)
+	}
+	if locationCalls != 1 {
+		t.Fatalf("location calls = %d, want 1", locationCalls)
+	}
+	if categoryCalls != 1 {
+		t.Fatalf("category calls = %d, want 1", categoryCalls)
+	}
+}
+
 func TestCategoryBaseSplit(t *testing.T) {
 	upstreamCategoryCalls := 0
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

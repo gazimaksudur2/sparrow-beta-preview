@@ -562,6 +562,7 @@ func (c *Client) CategoryDetails(ctx context.Context, locationSlug string) (*Cat
 		categoryBaseURL = c.baseURL
 	}
 	u := fmt.Sprintf("%s/category/details/%s?items=true", categoryBaseURL, colonSlug)
+	// fmt.Printf("[travelapi] category request slug=%q url=%s\n", colonSlug, u)
 	var out CategoryResponse
 	if err := c.getJSON(ctx, "category", u, &out); err != nil {
 		log.Printf("[travelapi] category failed slug=%q err=%v", colonSlug, err)
