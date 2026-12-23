@@ -414,6 +414,10 @@
 
       const arrow = target?.closest(".slide-arrow");
       if (!arrow) {
+        const tile = target?.closest(".js-property-tile[data-detail-url]");
+        if (tile && !target.closest("a, button, input, select, textarea, label, [role='button']")) {
+          window.location.assign(tile.dataset.detailUrl);
+        }
         return;
       }
 

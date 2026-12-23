@@ -31,6 +31,7 @@ type Body struct {
 // TilesComponent describes one property-tiles block on the home page.
 type TilesComponent struct {
 	Keyword            string `json:"keyword"`
+	PropertyTypeID     string `json:"pt"`
 	TilesBlockID       string `json:"tiles_block_id"`
 	TilesPerPage       int    `json:"tiles_per_page"`
 	TotalTiles         int    `json:"total_tiles"`
@@ -84,7 +85,11 @@ func HydrateBody(ctx context.Context, body string, components []TilesComponent, 
 				limit = comp.TilesPerPage
 			}
 			log.Printf("[home-hydrate] block start id=%q keyword=%q", comp.TilesBlockID, keyword)
-			cat, err := client.GetActivities(ctx, keyword)
+			query := url.Values{"limit": {strconv.Itoa(limit)}}
+			if propertyTypeID := strings.TrimSpace(comp.PropertyTypeID); propertyTypeID != "" {
+				query.Set("property_type", propertyTypeID)
+			}
+			cat, err := client.GetListings(ctx, keyword, query)
 			if err != nil {
 				log.Printf("[home-hydrate] block error id=%q keyword=%q err=%v (keeping upstream tiles)", comp.TilesBlockID, keyword, err)
 				results <- blockResult{Component: comp, Err: err}
@@ -120,7 +125,9 @@ func HydrateBody(ctx context.Context, body string, components []TilesComponent, 
 			skipped++
 			continue
 		}
-		cards, err := renderCards(tilesTemplate, res.Component, res.Listings)
+		component := res.Component
+		component.LinkToDetails = true
+		cards, err := renderCards(tilesTemplate, component, res.Listings)
 		if err != nil {
 			return "", fmt.Errorf("render property tiles block %q: %w", res.Component.TilesBlockID, err)
 		}

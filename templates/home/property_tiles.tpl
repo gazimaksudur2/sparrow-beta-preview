@@ -1,5 +1,5 @@
 {{range .Listings}}
-<div class="pointer tile-container js-property-tile" data-counter="{{.Index}}" data-id="{{.ID}}" data-index="{{.Index}}" data-tiles-block-id="{{$.Component.TilesBlockID}}" data-location="{{$.Component.Keyword}}" id="js-item-{{.Index}}">
+<div class="pointer tile-container js-property-tile" data-counter="{{.Index}}" data-id="{{.ID}}" data-index="{{.Index}}" data-tiles-block-id="{{$.Component.TilesBlockID}}" data-location="{{$.Component.Keyword}}" {{if $.Component.LinkToDetails}}data-detail-url="{{.DetailURL}}"{{end}} id="js-item-{{.Index}}">
   <div class="property-tiles sp-property-card" id="js-{{.DOMID}}-border">
     <div class="image-section relative">
       <a class="pres__images js-tiles-redirect" href="{{.DetailURL}}" {{if .OpenExternal}}rel="nofollow" target="_blank"{{end}} title="{{.Title}}">
@@ -36,8 +36,8 @@
         </div>
         {{end}}
         <div class="tile-booking">
-          {{if .PartnerKey}}<a class="overflow-hidden no-underline pres__responsive-image" href="{{.URL}}" rel="nofollow" target="_blank" title="{{.PartnerName}}">{{if eq .PartnerKey "booking"}}<img alt="Booking.com" class="partner-logo partner-logo--booking" loading="lazy" src="/images/booking.webp"/>{{else}}<span class="partner-logo partner-logo--{{.PartnerKey}}">{{.PartnerName}}</span>{{end}}</a>{{end}}
-          <div class="pres__price"><a class="js-tiles-redirect" href="{{.URL}}" rel="nofollow" target="_blank">View Deal</a></div>
+          {{if .PartnerKey}}<span class="overflow-hidden no-underline pres__responsive-image" title="{{.PartnerName}}">{{if eq .PartnerKey "booking"}}<img alt="Booking.com" class="partner-logo partner-logo--booking" loading="lazy" src="/images/booking.webp"/>{{else}}<span class="partner-logo partner-logo--{{.PartnerKey}}">{{.PartnerName}}</span>{{end}}</span>{{end}}
+          <div class="pres__price"><a href="{{.URL}}" rel="nofollow" target="_blank">View Deal</a></div>
         </div>
       </div>
     </div>

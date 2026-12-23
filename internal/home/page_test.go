@@ -164,6 +164,48 @@ func TestHydrateBodyKeepsUpstreamTilesWhenTravelAPIHasNoListings(t *testing.T) {
 	}
 }
 
+func TestHydrateBodyFiltersByPropertyTypeAndLinksTileToLocalDetails(t *testing.T) {
+	body := `<div class="pres__tiles-container" id="block-test"><div class="pres__row-container pres__row-container--v3"></div></div>`
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if r.URL.Path == "/location" {
+			_, _ = w.Write([]byte(`{"Slug":"turkey"}`))
+			return
+		}
+		if got := r.URL.Query().Get("property_type"); got != "5" {
+			t.Errorf("property_type = %q, want 5", got)
+		}
+		if got := r.URL.Query().Get("limit"); got != "4" {
+			t.Errorf("limit = %q, want 4", got)
+		}
+		_, _ = w.Write([]byte(`{"Result":{"Count":1,"Items":[{"ID":"BC-42","Property":{"PropertyName":"Turkey Resort","Price":100},"Partner":{"Name":"Booking.com","URL":"https://partner.example/stay"}}]}}`))
+	}))
+	defer server.Close()
+
+	got, err := HydrateBody(context.Background(), body, []TilesComponent{{
+		Keyword:            "Turkey",
+		PropertyTypeID:     "5",
+		TilesBlockID:       "block-test",
+		TilesPerPage:       4,
+		TilesComponentType: "property",
+	}}, travel.NewClient(server.URL, "", ""))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		`data-detail-url="/property-details/BC-42?destination=Turkey"`,
+		`href="/property-details/BC-42?destination=Turkey"`,
+		`href="https://partner.example/stay" rel="nofollow" target="_blank">View Deal</a>`,
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("hydrated home tile missing %q:\n%s", want, got)
+		}
+	}
+	if strings.Count(got, `href="https://partner.example/stay"`) != 1 {
+		t.Errorf("partner link should appear only on View Deal: %s", got)
+	}
+}
+
 func TestRenderCardsIncludesTitle(t *testing.T) {
 	html := renderTestCards(t, []travel.Listing{{
 		ID: "HA-1",
@@ -253,6 +295,9 @@ func TestRenderCardsCanLinkToLocalPropertyDetails(t *testing.T) {
 	if !strings.Contains(out, `href="https://www.booking.com/hotel/us/shoreline-towers-2086-destin.html" rel="nofollow" target="_blank">View Deal</a>`) {
 		t.Fatalf("partner deal link was not preserved: %s", out)
 	}
+	if strings.Count(out, `href="https://www.booking.com/hotel/us/shoreline-towers-2086-destin.html"`) != 1 {
+		t.Fatalf("partner URL should only be used by View Deal: %s", out)
+	}
 }
 
 func TestRenderCardsReferencesStaticSVGAssets(t *testing.T) {
@@ -298,7 +343,15 @@ func TestRenderCardsReferencesStaticSVGAssets(t *testing.T) {
 }
 
 func TestBuildPageJSONOverridesBody(t *testing.T) {
-	cdn := []byte(`{"head":{"title":"Home"},"body":{"content":"OLD"},"tiles_component":[{"tiles_block_id":"block-test","keyword":"Flagstaff"}]}`)
+	cdn := []byte(`{"head":{"title":"Home"},"body":{"content":"OLD"},"tiles_component":[{"tiles_block_id":"block-test","keyword":"Flagstaff","pt":"5"}]}`)
+	page, err := ParseCDN(cdn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := page.TilesComponent[0].PropertyTypeID; got != "5" {
+		t.Fatalf("property type ID = %q, want 5", got)
+	}
+
 	out, err := BuildPageJSON(cdn, "STATIC")
 	if err != nil {
 		t.Fatal(err)
@@ -311,6 +364,9 @@ func TestBuildPageJSONOverridesBody(t *testing.T) {
 	}
 	if !strings.Contains(string(out), `"tiles_block_id":"block-test"`) || !strings.Contains(string(out), `"keyword":"Flagstaff"`) {
 		t.Fatalf("tiles component metadata lost: %s", out)
+	}
+	if !strings.Contains(string(out), `"pt":"5"`) {
+		t.Fatalf("property type ID lost: %s", out)
 	}
 }
 
