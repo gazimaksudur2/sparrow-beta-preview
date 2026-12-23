@@ -33,7 +33,9 @@ func Init() error {
 	web.Router("/v1/category/details/:slug", &controllers.CategoryController{}, "get:Details")
 
 	// Local property pages are served from workspace templates, not CDN fragments.
+	web.Router("/refine", &controllers.PropertyListingController{}, "get:Get;head:Get")
 	web.Router("/property-listings", &controllers.PropertyListingController{}, "get:Get;head:Get")
+	web.Router("/property/:id", &controllers.PropertyDetailsController{}, "get:Get;head:Get")
 	web.Router("/property-details/:id", &controllers.PropertyDetailsController{}, "get:Get;head:Get")
 
 	// Dynamic SSR pages (parameterized — avoids /* shadowing /api and /static).

@@ -3,6 +3,7 @@ package controllers
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"html/template"
 	"log"
@@ -16,14 +17,17 @@ import (
 
 	"github.com/beego/beego/v2/server/web"
 
+	"sparrowPresto/internal/cdn"
 	"sparrowPresto/internal/home"
+	pageRender "sparrowPresto/internal/render"
 	"sparrowPresto/internal/travel"
 	"sparrowPresto/services"
 )
 
 const (
-	propertyPageTimeout = 20 * time.Second
-	propertyPageSize    = 20
+	propertyPageTimeout  = 20 * time.Second
+	propertyPageSize     = 20
+	propertyShellTimeout = 5 * time.Second
 )
 
 type PropertyListingController struct{ web.Controller }
@@ -32,7 +36,8 @@ type PropertyDetailsController struct{ web.Controller }
 
 type listingFilters struct {
 	destination   string
-	dates         string
+	dateStart     string
+	dateEnd       string
 	guests        string
 	minPrice      string
 	maxPrice      string
@@ -50,30 +55,36 @@ type pageFilterOption struct {
 }
 
 type propertyListingPageData struct {
-	Destination     string
-	Dates           string
-	Guests          string
-	MinPrice        string
-	MaxPrice        string
-	PetFriendly     string
-	EcoFriendly     string
-	Amenities       []pageFilterOption
-	PropertyTypes   []pageFilterOption
-	Count           int
-	AverageRating   float64
-	Cards           template.HTML
-	HasCards        bool
-	HasNextPage     bool
-	NextPageURL     string
-	ClearFiltersURL string
-	HasDateNotice   bool
-	PromptLocation  bool
-	ErrorMessage    string
+	PageTitle         string
+	Destination       string
+	DateStart         string
+	DateEnd           string
+	DateRange         string
+	Guests            string
+	MinPrice          string
+	MaxPrice          string
+	PetFriendly       string
+	EcoFriendly       string
+	Amenities         []pageFilterOption
+	PropertyTypes     []pageFilterOption
+	Count             int
+	AverageRating     float64
+	Cards             template.HTML
+	HasCards          bool
+	HasNextPage       bool
+	NextPageURL       string
+	ClearFiltersURL   string
+	HasDateRange      bool
+	HasPriceFilter    bool
+	ActiveFilterCount int
+	PromptLocation    bool
+	ErrorMessage      string
 }
 
 type propertyDetailsPageData struct {
 	ID              string
 	Title           string
+	PageTitle       string
 	Type            string
 	Breadcrumb      []string
 	Images          []string
@@ -133,6 +144,10 @@ func (c *PropertyListingController) Get() {
 		writePageError(&c.Controller, http.StatusBadRequest, err.Error())
 		return
 	}
+	if target := listingCanonicalRedirect(c.Ctx.Request.URL.Path, c.Ctx.Request.URL.RawQuery, c.Ctx.Request.URL.Query(), filters); target != "" {
+		c.Redirect(target, http.StatusMovedPermanently)
+		return
+	}
 
 	data := buildListingPageData(filters)
 	if filters.destination == "" {
@@ -189,9 +204,9 @@ func (c *PropertyListingController) Get() {
 	data.Cards = template.HTML(cards)
 	data.HasCards = len(listings) > 0
 	if next := strings.TrimSpace(category.Result.NextCursor); next != "" {
-		nextQuery := c.Ctx.Request.URL.Query()
+		nextQuery := filters.pageQuery()
 		nextQuery.Set("cursor", next)
-		data.NextPageURL = (&url.URL{Path: "/property-listings", RawQuery: nextQuery.Encode()}).String()
+		data.NextPageURL = (&url.URL{Path: "/refine", RawQuery: encodeListingQuery(nextQuery)}).String()
 		data.HasNextPage = true
 	}
 	if err := renderLocalPropertyPage(&c.Controller, "templates/property/listings.html", data, http.StatusOK); err != nil {
@@ -231,10 +246,19 @@ func (c *PropertyDetailsController) Get() {
 }
 
 func parseListingFilters(values url.Values) (listingFilters, error) {
+	destination := values.Get("search")
+	if destination == "" {
+		destination = values.Get("destination")
+	}
+	guests := values.Get("pax")
+	if guests == "" {
+		guests = values.Get("guests")
+	}
 	filters := listingFilters{
-		destination: strings.TrimSpace(values.Get("destination")),
-		dates:       strings.TrimSpace(values.Get("dates")),
-		guests:      strings.TrimSpace(values.Get("guests")),
+		destination: strings.TrimSpace(destination),
+		dateStart:   strings.TrimSpace(values.Get("dateStart")),
+		dateEnd:     strings.TrimSpace(values.Get("dateEnd")),
+		guests:      strings.TrimSpace(guests),
 		minPrice:    strings.TrimSpace(values.Get("min_price")),
 		maxPrice:    strings.TrimSpace(values.Get("max_price")),
 		petFriendly: strings.TrimSpace(values.Get("pet_friendly")),
@@ -244,14 +268,25 @@ func parseListingFilters(values url.Values) (listingFilters, error) {
 	if len(filters.destination) > 200 {
 		return listingFilters{}, fmt.Errorf("destination must be 200 characters or fewer")
 	}
-	if len(filters.dates) > 200 || strings.ContainsAny(filters.dates, "\x00\r\n") {
-		return listingFilters{}, fmt.Errorf("invalid dates")
+	for name, date := range map[string]string{"dateStart": filters.dateStart, "dateEnd": filters.dateEnd} {
+		if date == "" {
+			continue
+		}
+		if _, err := time.Parse("2006-01-02", date); err != nil {
+			return listingFilters{}, fmt.Errorf("%s must use YYYY-MM-DD format", name)
+		}
+	}
+	if filters.dateStart != "" && filters.dateEnd != "" && filters.dateEnd < filters.dateStart {
+		return listingFilters{}, fmt.Errorf("dateEnd cannot be before dateStart")
 	}
 	if filters.guests != "" {
 		guests, err := strconv.Atoi(filters.guests)
 		if err != nil || guests < 1 || guests > 50 {
 			return listingFilters{}, fmt.Errorf("guests must be between 1 and 50")
 		}
+	}
+	if filters.guests == "" && filters.destination != "" {
+		filters.guests = "2"
 	}
 	for name, raw := range map[string]string{"min_price": filters.minPrice, "max_price": filters.maxPrice} {
 		if raw == "" {
@@ -350,6 +385,75 @@ func (f listingFilters) apiQuery() url.Values {
 	return query
 }
 
+func (f listingFilters) pageQuery() url.Values {
+	query := url.Values{}
+	if f.destination != "" {
+		query.Set("search", f.destination)
+	}
+	if f.dateStart != "" {
+		query.Set("dateStart", f.dateStart)
+	}
+	if f.dateEnd != "" {
+		query.Set("dateEnd", f.dateEnd)
+	}
+	if f.guests != "" {
+		query.Set("pax", f.guests)
+	}
+	if f.minPrice != "" {
+		query.Set("min_price", f.minPrice)
+	}
+	if f.maxPrice != "" {
+		query.Set("max_price", f.maxPrice)
+	}
+	if f.petFriendly != "" {
+		query.Set("pet_friendly", f.petFriendly)
+	}
+	if f.ecoFriendly != "" {
+		query.Set("eco_friendly", f.ecoFriendly)
+	}
+	if len(f.amenities) > 0 {
+		query.Set("amenities", strings.Join(f.amenities, ","))
+	}
+	if len(f.propertyTypes) > 0 {
+		query.Set("property_type", strings.Join(f.propertyTypes, "-"))
+	}
+	return query
+}
+
+func listingCanonicalRedirect(path, rawQuery string, values url.Values, filters listingFilters) string {
+	legacyQuery := values.Has("destination") || values.Has("guests") || values.Has("dates")
+	missingGuestCount := filters.destination != "" && !values.Has("pax")
+	query := filters.pageQuery()
+	if filters.cursor != "" {
+		query.Set("cursor", filters.cursor)
+	}
+	encoded := encodeListingQuery(query)
+	if path == "/refine" && !legacyQuery && !missingGuestCount && rawQuery == encoded {
+		return ""
+	}
+
+	target := "/refine"
+	if encoded != "" {
+		target += "?" + encoded
+	}
+	return target
+}
+
+func encodeListingQuery(query url.Values) string {
+	orderedKeys := []string{
+		"search", "dateStart", "dateEnd", "pax",
+		"min_price", "max_price", "pet_friendly", "eco_friendly",
+		"amenities", "property_type", "cursor",
+	}
+	var pairs []string
+	for _, key := range orderedKeys {
+		for _, value := range query[key] {
+			pairs = append(pairs, url.QueryEscape(key)+"="+url.QueryEscape(value))
+		}
+	}
+	return strings.Join(pairs, "&")
+}
+
 func buildListingPageData(filters listingFilters) propertyListingPageData {
 	selectedAmenities := make(map[string]bool, len(filters.amenities))
 	for _, id := range filters.amenities {
@@ -369,36 +473,58 @@ func buildListingPageData(filters listingFilters) propertyListingPageData {
 		option.Selected = selectedTypes[option.ID]
 		propertyTypes[i] = option
 	}
-	clearQuery := url.Values{}
-	if filters.destination != "" {
-		clearQuery.Set("destination", filters.destination)
-	}
-	if filters.dates != "" {
-		clearQuery.Set("dates", filters.dates)
-	}
-	if filters.guests != "" {
-		clearQuery.Set("guests", filters.guests)
-	}
-	clearURL := "/property-listings"
-	if encoded := clearQuery.Encode(); encoded != "" {
+	clearQuery := filters.pageQuery()
+	clearQuery.Del("min_price")
+	clearQuery.Del("max_price")
+	clearQuery.Del("pet_friendly")
+	clearQuery.Del("eco_friendly")
+	clearQuery.Del("amenities")
+	clearQuery.Del("property_type")
+	clearURL := "/refine"
+	if encoded := encodeListingQuery(clearQuery); encoded != "" {
 		clearURL += "?" + encoded
 	}
 	guests := filters.guests
 	if guests == "" {
 		guests = "2"
 	}
+	dateRange := ""
+	if filters.dateStart != "" && filters.dateEnd != "" {
+		start, _ := time.Parse("2006-01-02", filters.dateStart)
+		end, _ := time.Parse("2006-01-02", filters.dateEnd)
+		dateRange = start.Format("Jan 2") + " - " + end.Format("Jan 2")
+	} else if filters.dateStart != "" {
+		dateRange = filters.dateStart
+	} else if filters.dateEnd != "" {
+		dateRange = filters.dateEnd
+	}
+	activeFilterCount := len(filters.amenities) + len(filters.propertyTypes)
+	if filters.minPrice != "" || filters.maxPrice != "" {
+		activeFilterCount++
+	}
+	if filters.petFriendly != "" {
+		activeFilterCount++
+	}
+	if filters.ecoFriendly != "" {
+		activeFilterCount++
+	}
 	return propertyListingPageData{
-		Destination:     filters.destination,
-		Dates:           filters.dates,
-		Guests:          guests,
-		MinPrice:        filters.minPrice,
-		MaxPrice:        filters.maxPrice,
-		PetFriendly:     filters.petFriendly,
-		EcoFriendly:     filters.ecoFriendly,
-		Amenities:       amenities,
-		PropertyTypes:   propertyTypes,
-		ClearFiltersURL: clearURL,
-		HasDateNotice:   filters.dates != "",
+		PageTitle:         listingPageTitle(filters.destination),
+		Destination:       filters.destination,
+		DateStart:         filters.dateStart,
+		DateEnd:           filters.dateEnd,
+		DateRange:         dateRange,
+		Guests:            guests,
+		MinPrice:          filters.minPrice,
+		MaxPrice:          filters.maxPrice,
+		PetFriendly:       filters.petFriendly,
+		EcoFriendly:       filters.ecoFriendly,
+		Amenities:         amenities,
+		PropertyTypes:     propertyTypes,
+		ClearFiltersURL:   clearURL,
+		HasDateRange:      dateRange != "",
+		HasPriceFilter:    filters.minPrice != "" || filters.maxPrice != "",
+		ActiveFilterCount: activeFilterCount,
 	}
 }
 
@@ -422,9 +548,9 @@ func buildPropertyDetailsPageData(listing *travel.Listing, destination string) p
 	if !hasEcoPolicy && listing.Property.IsEcoFriendly != nil {
 		ecoFriendly, hasEcoPolicy = listing.Property.IsEcoFriendly, true
 	}
-	backURL := "/property-listings"
+	backURL := "/refine"
 	if destination = strings.TrimSpace(destination); destination != "" {
-		query := url.Values{"destination": {destination}}
+		query := url.Values{"search": {destination}}
 		backURL += "?" + query.Encode()
 	}
 	stars := make([]int, listing.DisplayStars())
@@ -434,6 +560,7 @@ func buildPropertyDetailsPageData(listing *travel.Listing, destination string) p
 	return propertyDetailsPageData{
 		ID:              listing.DisplayID(),
 		Title:           listing.DisplayTitle(),
+		PageTitle:       listing.DisplayTitle() + " | Sparrow",
 		Type:            listing.DisplayType(),
 		Breadcrumb:      listing.DisplayBreadcrumb(),
 		Images:          []string{"/images/1.jpg", "/images/2.jpg", "/images/3.jpg", "/images/4.jpg"},
@@ -511,12 +638,112 @@ func renderLocalPropertyPage(c *web.Controller, relativePath string, data any, s
 	if err := page.Execute(&output, data); err != nil {
 		return fmt.Errorf("render local property template: %w", err)
 	}
+	title, bodyClass, extraCSS, extraJS, err := propertyPageDocumentAssets(data)
+	if err != nil {
+		return err
+	}
+	pageJSON, err := json.Marshal(pageRender.PageFragment{
+		Head: pageRender.Head{Title: title},
+		Body: pageRender.Body{Content: output.String(), Class: bodyClass},
+	})
+	if err != nil {
+		return fmt.Errorf("marshal local property page fragment: %w", err)
+	}
+	var cdnClient *cdn.Client
+	if app := services.Get(); app != nil {
+		cdnClient = app.CDN
+	}
+	headerJSON, footerJSON, err := propertyPageShell(c.Ctx.Request.Context(), cdnClient)
+	if err != nil {
+		return err
+	}
+	html, err := pageRender.ComposeWithAssets(headerJSON, pageJSON, footerJSON, extraCSS, extraJS)
+	if err != nil {
+		return fmt.Errorf("compose local property page: %w", err)
+	}
 	c.Ctx.Output.Header("Content-Type", "text/html; charset=utf-8")
 	c.Ctx.Output.SetStatus(status)
 	if c.Ctx.Input.Method() != http.MethodHead {
-		c.Ctx.Output.Body(output.Bytes())
+		c.Ctx.Output.Body(html)
 	}
 	return nil
+}
+
+func listingPageTitle(destination string) string {
+	if destination == "" {
+		return "Find a stay | Sparrow"
+	}
+	return "Stays in " + destination + " | Sparrow"
+}
+
+func propertyPageDocumentAssets(data any) (string, string, []string, []string, error) {
+	switch page := data.(type) {
+	case propertyListingPageData:
+		return page.PageTitle, "property-page listing-page", []string{
+				"/static/css/home-overrides.css?v=13",
+				"/static/css/property-pages.css?v=5",
+			}, []string{
+				"/static/js/home-interactions.js?v=9",
+				"/static/js/property-listings.js?v=2",
+			}, nil
+	case propertyDetailsPageData:
+		return page.PageTitle, "property-page", []string{
+				"/static/css/property-pages.css?v=5",
+			}, []string{
+				"/static/js/home-interactions.js?v=9",
+			}, nil
+	default:
+		return "", "", nil, nil, fmt.Errorf("unsupported local property page data %T", data)
+	}
+}
+
+func propertyPageShell(ctx context.Context, client *cdn.Client) ([]byte, []byte, error) {
+	headerJSON, err := json.Marshal(pageRender.HeaderFragment{
+		Language: "en",
+		SiteName: "Sparrow",
+		Header: `<header class="property-site-header">
+  <a class="property-brand" href="/" aria-label="Sparrow home">Sparrow<span> stays</span></a>
+  <nav aria-label="Main navigation"><a href="/">Home</a><a href="/refine">Find a stay</a></nav>
+</header>`,
+	})
+	if err != nil {
+		return nil, nil, fmt.Errorf("marshal fallback property header: %w", err)
+	}
+	footerJSON, err := json.Marshal(pageRender.FooterFragment{
+		Footer: `<footer class="property-site-footer">Sparrow stays <span>·</span> Prices and property information are provided by the listing partner.</footer>`,
+	})
+	if err != nil {
+		return nil, nil, fmt.Errorf("marshal fallback property footer: %w", err)
+	}
+
+	if client == nil {
+		return headerJSON, footerJSON, nil
+	}
+	fetchCtx, cancel := context.WithTimeout(ctx, propertyShellTimeout)
+	defer cancel()
+	for _, fragment := range client.FetchAll(fetchCtx, []string{"header", "footer"}) {
+		if fragment.Err != nil {
+			log.Printf("[property-page-shell] using fallback for %s: %v", fragment.Slug, fragment.Err)
+			continue
+		}
+		switch fragment.Slug {
+		case "header":
+			var upstream pageRender.HeaderFragment
+			if err := json.Unmarshal(fragment.Body, &upstream); err != nil || strings.TrimSpace(upstream.Header) == "" {
+				log.Printf("[property-page-shell] using fallback for header: invalid upstream fragment")
+				continue
+			}
+			headerJSON = fragment.Body
+		case "footer":
+			var upstream pageRender.FooterFragment
+			if err := json.Unmarshal(fragment.Body, &upstream); err != nil || strings.TrimSpace(upstream.Footer) == "" {
+				log.Printf("[property-page-shell] using fallback for footer: invalid upstream fragment")
+				continue
+			}
+			footerJSON = fragment.Body
+		}
+	}
+	return headerJSON, footerJSON, nil
 }
 
 func writePageError(c *web.Controller, status int, message string) {

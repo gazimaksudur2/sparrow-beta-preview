@@ -2,22 +2,31 @@ package controllers
 
 import (
 	"bytes"
+	"context"
+	"encoding/json"
 	"fmt"
 	"html/template"
+	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
+	"sparrowPresto/internal/cache"
+	"sparrowPresto/internal/cdn"
 	"sparrowPresto/internal/home"
+	pageRender "sparrowPresto/internal/render"
 	"sparrowPresto/internal/travel"
 )
 
 func TestParseListingFiltersBuildsCategoryQuery(t *testing.T) {
 	values := url.Values{
-		"destination":   {"San Francisco"},
-		"dates":         {"Dec 23 - Dec 30"},
-		"guests":        {"3"},
+		"search":        {"San Francisco"},
+		"dateStart":     {"2026-12-23"},
+		"dateEnd":       {"2026-12-30"},
+		"pax":           {"3"},
 		"min_price":     {"100.5"},
 		"max_price":     {"250"},
 		"pet_friendly":  {"true"},
@@ -47,13 +56,22 @@ func TestParseListingFiltersBuildsCategoryQuery(t *testing.T) {
 			t.Errorf("%s = %q, want %q", key, got, want)
 		}
 	}
-	if query.Has("dates") {
-		t.Fatalf("unsupported filters were sent to API: %v", query)
+	for _, key := range []string{"dates", "dateStart", "dateEnd", "search", "pax"} {
+		if query.Has(key) {
+			t.Errorf("unsupported search field %q was sent to API: %v", key, query)
+		}
 	}
 
 	page := buildListingPageData(filters)
-	if !page.HasDateNotice || page.Destination != "San Francisco" {
+	if !page.HasDateRange || page.Destination != "San Francisco" || page.DateRange != "Dec 23 - Dec 30" {
 		t.Fatalf("page state = %#v", page)
+	}
+	if got := page.ClearFiltersURL; got != "/refine?search=San+Francisco&dateStart=2026-12-23&dateEnd=2026-12-30&pax=3" {
+		t.Errorf("clear URL = %q", got)
+	}
+	pageQuery := filters.pageQuery()
+	if pageQuery.Get("search") != "San Francisco" || pageQuery.Get("dateStart") != "2026-12-23" || pageQuery.Get("pax") != "3" {
+		t.Errorf("page query lost canonical search values: %v", pageQuery)
 	}
 	if !page.Amenities[5].Selected || !page.PropertyTypes[0].Selected || !page.PropertyTypes[6].Selected {
 		t.Fatal("selected amenity or property type was not preserved")
@@ -66,6 +84,8 @@ func TestParseListingFiltersRejectsInvalidValues(t *testing.T) {
 		values url.Values
 	}{
 		{"guest range", url.Values{"guests": {"51"}}},
+		{"invalid check-in date", url.Values{"dateStart": {"Dec 26"}}},
+		{"check-out before check-in", url.Values{"dateStart": {"2026-12-30"}, "dateEnd": {"2026-12-26"}}},
 		{"negative price", url.Values{"min_price": {"-1"}}},
 		{"reversed price range", url.Values{"min_price": {"300"}, "max_price": {"200"}}},
 		{"invalid boolean", url.Values{"pet_friendly": {"yes"}}},
@@ -76,6 +96,132 @@ func TestParseListingFiltersRejectsInvalidValues(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			if _, err := parseListingFilters(test.values); err == nil {
 				t.Fatal("expected invalid filter error")
+			}
+		})
+	}
+}
+
+func TestListingCanonicalRedirect(t *testing.T) {
+	tests := []struct {
+		name  string
+		path  string
+		query url.Values
+		raw   string
+		want  string
+	}{
+		{
+			name:  "legacy path and query names",
+			path:  "/property-listings",
+			query: url.Values{"destination": {"Turkey"}, "guests": {"2"}},
+			want:  "/refine?search=Turkey&pax=2",
+		},
+		{
+			name:  "canonical path adds default guests",
+			path:  "/refine",
+			query: url.Values{"search": {"Turkey"}},
+			want:  "/refine?search=Turkey&pax=2",
+		},
+		{
+			name:  "canonical path orders parameters consistently",
+			path:  "/refine",
+			query: url.Values{"search": {"Turkey"}, "pax": {"2"}},
+			raw:   "pax=2&search=Turkey",
+			want:  "/refine?search=Turkey&pax=2",
+		},
+		{
+			name:  "already canonical URL",
+			path:  "/refine",
+			query: url.Values{"search": {"Turkey"}, "pax": {"2"}},
+			raw:   "search=Turkey&pax=2",
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			filters, err := parseListingFilters(test.query)
+			if err != nil {
+				t.Fatal(err)
+			}
+			raw := test.raw
+			if raw == "" {
+				raw = test.query.Encode()
+			}
+			if got := listingCanonicalRedirect(test.path, raw, test.query, filters); got != test.want {
+				t.Errorf("redirect = %q, want %q", got, test.want)
+			}
+		})
+	}
+}
+
+func TestPropertyPageShellUsesUpstreamOnlyForHTTP200Fragments(t *testing.T) {
+	tests := []struct {
+		name         string
+		headerStatus int
+		footerStatus int
+		wantHeader   string
+		wantFooter   string
+	}{
+		{
+			name:         "upstream shell",
+			headerStatus: http.StatusOK,
+			footerStatus: http.StatusOK,
+			wantHeader:   "upstream header",
+			wantFooter:   "upstream footer",
+		},
+		{
+			name:         "non-200 fragments use defaults",
+			headerStatus: http.StatusCreated,
+			footerStatus: http.StatusNotFound,
+			wantHeader:   "property-site-header",
+			wantFooter:   "property-site-footer",
+		},
+		{
+			name:         "fallback only for missing fragment",
+			headerStatus: http.StatusOK,
+			footerStatus: http.StatusNotFound,
+			wantHeader:   "upstream header",
+			wantFooter:   "property-site-footer",
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				switch r.URL.Path {
+				case "/header.json":
+					w.WriteHeader(test.headerStatus)
+					if test.headerStatus == http.StatusOK {
+						_, _ = w.Write([]byte(`{"header":"<header>upstream header</header>"}`))
+					}
+				case "/footer.json":
+					w.WriteHeader(test.footerStatus)
+					if test.footerStatus == http.StatusOK {
+						_, _ = w.Write([]byte(`{"footer":"<footer>upstream footer</footer>"}`))
+					}
+				default:
+					http.NotFound(w, r)
+				}
+			}))
+			defer server.Close()
+
+			headerJSON, footerJSON, err := propertyPageShell(
+				context.Background(),
+				cdn.NewClient(server.URL, cache.NewTTLLRU(2, time.Minute)),
+			)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var header pageRender.HeaderFragment
+			if err := json.Unmarshal(headerJSON, &header); err != nil {
+				t.Fatal(err)
+			}
+			var footer pageRender.FooterFragment
+			if err := json.Unmarshal(footerJSON, &footer); err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(header.Header, test.wantHeader) {
+				t.Errorf("header = %q, want to contain %q", header.Header, test.wantHeader)
+			}
+			if !strings.Contains(footer.Footer, test.wantFooter) {
+				t.Errorf("footer = %q, want to contain %q", footer.Footer, test.wantFooter)
 			}
 		})
 	}
@@ -107,7 +253,7 @@ func TestLocalPropertyTemplatesRender(t *testing.T) {
 			data: propertyDetailsPageData{
 				Title:   "Demo Hotel",
 				Images:  []string{"/images/1.jpg", "/images/2.jpg", "/images/3.jpg", "/images/4.jpg"},
-				BackURL: "/property-listings?destination=San+Francisco",
+				BackURL: "/refine?search=San+Francisco",
 			},
 			want: "Demo Hotel",
 		},
@@ -124,6 +270,13 @@ func TestLocalPropertyTemplatesRender(t *testing.T) {
 			}
 			if !strings.Contains(output.String(), test.want) {
 				t.Fatalf("rendered page missing %q", test.want)
+			}
+			if test.path == "templates/property/listings.html" {
+				mainClose := strings.Index(output.String(), "</main>")
+				modalStart := strings.Index(output.String(), `<div class="filter-modal-backdrop"`)
+				if mainClose < 0 || modalStart < mainClose {
+					t.Fatal("listing main container must close before the filter modal and upstream footer")
+				}
 			}
 		})
 	}
@@ -171,6 +324,9 @@ func TestBuildPropertyDetailsPageDataUsesAPIFieldsAndLocalGallery(t *testing.T) 
 	}
 	if data.PartnerName != "Booking.com" || data.PartnerURL != "https://www.booking.com/hotel/example" {
 		t.Fatalf("partner data = %#v", data)
+	}
+	if data.BackURL != "/refine?search=San+Francisco" {
+		t.Errorf("back URL = %q", data.BackURL)
 	}
 	for i, image := range data.Images {
 		if image != fmt.Sprintf("/images/%d.jpg", i+1) {

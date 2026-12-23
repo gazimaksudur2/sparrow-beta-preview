@@ -89,7 +89,7 @@ func (c *Client) fetchOne(ctx context.Context, slug string) ([]byte, error) {
 	if resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusForbidden {
 		return nil, fmt.Errorf("CDN 404 for %s (%s)", slug, url)
 	}
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("CDN status %d for %s (%s)", resp.StatusCode, slug, url)
 	}
 

@@ -193,8 +193,8 @@ func TestHydrateBodyFiltersByPropertyTypeAndLinksTileToLocalDetails(t *testing.T
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		`data-detail-url="/property-details/BC-42?destination=Turkey"`,
-		`href="/property-details/BC-42?destination=Turkey"`,
+		`data-detail-url="/property/BC-42?destination=Turkey"`,
+		`href="/property/BC-42?destination=Turkey"`,
 		`href="https://partner.example/stay" rel="nofollow" target="_blank">View Deal</a>`,
 	} {
 		if !strings.Contains(got, want) {
@@ -289,7 +289,7 @@ func TestRenderCardsCanLinkToLocalPropertyDetails(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out, `href="/property-details/BC-9967917?destination=San`) {
+	if !strings.Contains(out, `href="/property/BC-9967917?destination=San`) {
 		t.Fatalf("property card does not link to local details: %s", out)
 	}
 	if !strings.Contains(out, `href="https://www.booking.com/hotel/us/shoreline-towers-2086-destin.html" rel="nofollow" target="_blank">View Deal</a>`) {

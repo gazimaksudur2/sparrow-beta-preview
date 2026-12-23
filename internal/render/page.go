@@ -49,6 +49,7 @@ type MetaInfo struct {
 // Body holds the page HTML content.
 type Body struct {
 	Content string `json:"content"`
+	Class   string `json:"class"`
 }
 
 // FooterFragment is the subset of footer.json needed for SSR.
@@ -73,6 +74,7 @@ type Document struct {
 	Favicon            string
 	GoogleTagManagerID string
 	WidgetCode         template.HTML
+	BodyClass          string
 	HeaderHTML         template.HTML
 	BodyHTML           template.HTML
 	FooterHTML         template.HTML
@@ -122,7 +124,7 @@ var pageTmpl = template.Must(template.New("page").Parse(`<!DOCTYPE html>
   })(window,document,'script','dataLayer','{{.GoogleTagManagerID}}');</script>
   {{- end}}
 </head>
-<body>
+<body{{if .BodyClass}} class="{{.BodyClass}}"{{end}}>
   {{- if .GoogleTagManagerID}}
   <noscript><iframe src="https://www.googletagmanager.com/ns.html?id={{.GoogleTagManagerID}}"
   height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
@@ -184,6 +186,7 @@ func ComposeWithAssets(headerJSON, pageJSON, footerJSON []byte, extraCSS, extraJ
 		Favicon:            deref(header.Favicon),
 		GoogleTagManagerID: header.GoogleTagManagerID,
 		WidgetCode:         template.HTML(header.WidgetCode),
+		BodyClass:          page.Body.Class,
 		HeaderHTML:         template.HTML(header.Header),
 		BodyHTML:           template.HTML(page.Body.Content),
 		FooterHTML:         template.HTML(footer.Footer),

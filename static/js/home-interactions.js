@@ -40,6 +40,61 @@
   }
 
   function initializePropertySearchRedirect() {
+    const parseDateRange = (value) => {
+      const isoRange = value.match(/(\d{4}-\d{2}-\d{2})\s*(?:-|–|to)\s*(\d{4}-\d{2}-\d{2})/i);
+      if (isoRange) {
+        return [isoRange[1], isoRange[2]];
+      }
+
+      const monthNames = "jan feb mar apr may jun jul aug sep oct nov dec".split(" ");
+      const namedRange = value.match(/([a-z]{3,9})\s+(\d{1,2})(?:,?\s+(\d{4}))?\s*(?:-|–|to)\s*([a-z]{3,9})\s+(\d{1,2})(?:,?\s+(\d{4}))?/i);
+      const numericRange = value.match(/(\d{1,2})[/-](\d{1,2})(?:[/-](\d{4}))?\s*(?:-|–|to)\s*(\d{1,2})[/-](\d{1,2})(?:[/-](\d{4}))?/i);
+      const match = namedRange || numericRange;
+      if (!match) {
+        return null;
+      }
+
+      const startMonth = namedRange
+        ? monthNames.indexOf(namedRange[1].slice(0, 3).toLowerCase())
+        : Number(numericRange[1]) - 1;
+      const startDay = Number(namedRange ? namedRange[2] : numericRange[2]);
+      const startYearValue = namedRange ? namedRange[3] : numericRange[3];
+      const endMonth = namedRange
+        ? monthNames.indexOf(namedRange[4].slice(0, 3).toLowerCase())
+        : Number(numericRange[4]) - 1;
+      const endDay = Number(namedRange ? namedRange[5] : numericRange[5]);
+      const endYearValue = namedRange ? namedRange[6] : numericRange[6];
+      const today = new Date();
+      let startYear = Number(startYearValue || endYearValue || today.getFullYear());
+      let endYear = Number(endYearValue || startYear);
+
+      if (!startYearValue && !endYearValue) {
+        const startIsPast = startMonth < today.getMonth() ||
+          (startMonth === today.getMonth() && startDay < today.getDate());
+        if (startIsPast) {
+          startYear += 1;
+          endYear = startYear;
+        }
+      }
+      if (!endYearValue && (endMonth < startMonth || (endMonth === startMonth && endDay < startDay))) {
+        endYear = startYear + 1;
+      }
+      if (!startYearValue && endYearValue && startMonth > endMonth) {
+        startYear = endYear - 1;
+      }
+
+      const toISO = (year, month, day) => {
+        const date = new Date(year, month, day);
+        if (date.getFullYear() !== year || date.getMonth() !== month || date.getDate() !== day) {
+          return null;
+        }
+        return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+      };
+      const start = toISO(startYear, startMonth, startDay);
+      const end = toISO(endYear, endMonth, endDay);
+      return start && end ? [start, end] : null;
+    };
+
     document.addEventListener("click", (event) => {
       const target = event.target instanceof Element ? event.target : null;
       const button = target?.closest(".search-submit-btn, .search-property-btn");
@@ -64,12 +119,13 @@
         return null;
       };
       const destinationInput = findInput([
+        'input[name="search"]',
         ".autocomplete-input",
         ".search-dest-input",
         "#location_search",
         'input[aria-label="Destination"]',
       ]);
-      const destination = destinationInput?.value.trim() || "";
+      const destination = destinationInput?.value?.trim() || "";
       event.preventDefault();
       event.stopImmediatePropagation();
 
@@ -78,19 +134,39 @@
         return;
       }
 
-      const params = new URLSearchParams({ destination });
+      const params = new URLSearchParams({ search: destination });
       const datesInput = findInput([".datepicker-input", ".search-datepicker-input", "#date_picker"]);
-      const dates = datesInput?.value.trim() || "";
-      if (dates) {
-        params.set("dates", dates);
+      const startDateInput = findInput([
+        'input[name="dateStart"]',
+        'input[name="checkin"]',
+        "#checkin",
+        "[data-date-start]",
+      ]);
+      const endDateInput = findInput([
+        'input[name="dateEnd"]',
+        'input[name="checkout"]',
+        "#checkout",
+        "[data-date-end]",
+      ]);
+      const startDate = startDateInput?.value?.trim() || "";
+      const endDate = endDateInput?.value?.trim() || "";
+      if (startDate && endDate) {
+        params.set("dateStart", startDate);
+        params.set("dateEnd", endDate);
+      } else {
+        const dateRange = parseDateRange(datesInput?.value?.trim() || "");
+        if (dateRange) {
+          params.set("dateStart", dateRange[0]);
+          params.set("dateEnd", dateRange[1]);
+        }
       }
 
-      const guestsInput = findInput([".auto-guest-input", ".search-guest-input", "#guest_picker"]);
-      const guests = guestsInput?.value.match(/\d+/)?.[0];
+      const guestsInput = findInput(['input[name="pax"]', ".auto-guest-input", ".search-guest-input", "#guest_picker"]);
+      const guests = guestsInput?.value?.match(/\d+/)?.[0] || "2";
       if (guests) {
-        params.set("guests", guests);
+        params.set("pax", guests);
       }
-      window.location.assign(`/property-listings?${params.toString()}`);
+      window.location.assign(`/refine?${params.toString()}`);
     }, true);
   }
 

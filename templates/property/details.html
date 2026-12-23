@@ -1,20 +1,4 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{.Title}} | Sparrow</title>
-  <link rel="stylesheet" href="/static/css/property-pages.css?v=1">
-</head>
-<body class="property-page">
-  <header class="property-site-header">
-    <a class="property-brand" href="/" aria-label="Sparrow home">Sparrow<span> stays</span></a>
-    <nav aria-label="Main navigation">
-      <a href="/">Home</a>
-      <a href="{{.BackURL}}">Back to results</a>
-    </nav>
-  </header>
-  <main class="property-page-main property-details-main">
+<main class="property-page-main property-details-main">
     <div class="property-breadcrumbs"><a href="/">Home</a><span aria-hidden="true">›</span><a href="{{.BackURL}}">Stays</a>{{range .Breadcrumb}}<span aria-hidden="true">›</span><span>{{.}}</span>{{end}}</div>
     <section class="detail-heading">
       <div>
@@ -53,7 +37,4 @@
         <p class="detail-booking-note">Final price and availability are confirmed by the booking partner.</p>
       </aside>
     </div>
-  </main>
-  <footer class="property-site-footer">Sparrow stays <span>·</span> Property information is supplied by the listing partner.</footer>
-</body>
-</html>
+</main>

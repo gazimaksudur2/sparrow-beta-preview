@@ -49,8 +49,8 @@ Server stdout includes prefixed traces (API key values are never logged):
 | Request path | Behavior |
 |--------------|----------|
 | `/` | CDN header + upstream home body (property tile content is cleared and re-rendered from `templates/home/property_tiles.tpl` using each block's `tiles_component` metadata) + CDN footer. Loads `/static/css/home-overrides.css`. |
-| `/property-listings?destination=...` | Complete local listing page from `templates/property/listings.html`; resolves the destination, applies supported API filters, and renders cards using `templates/home/property_tiles.tpl`. |
-| `/property-details/:id` | Complete local property details page from `templates/property/details.html`; retrieves one listing by the category API's listing ID. |
+| `/refine?search=...&dateStart=YYYY-MM-DD&dateEnd=YYYY-MM-DD&pax=2` | Complete local listing page from `templates/property/listings.html`; applies supported API filters and renders cards using `templates/home/property_tiles.tpl`. Dates are retained in the URL but do not filter availability. |
+| `/property/:id?destination=...` | Complete local property details page from `templates/property/details.html`; retrieves one listing by the category API's listing ID. `/property-listings` and `/property-details/:id` remain compatibility aliases. |
 | other paths | basename → CDN `{slug}.json` as before |
 
 If TravelAPI fails or returns no listings for a block, its stable `tiles_block_id` container remains empty; upstream tile content is not returned.

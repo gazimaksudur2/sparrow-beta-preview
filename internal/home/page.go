@@ -294,7 +294,7 @@ func renderCards(tilesTemplate *template.Template, component TilesComponent, lis
 		nightlyPrice, sevenNightPrice := item.DisplayPriceBreakdown(tileStayNights)
 		detailURL := item.DisplayURL()
 		if component.LinkToDetails {
-			detailURL = "/property-details/" + url.PathEscape(id)
+			detailURL = "/property/" + url.PathEscape(id)
 			if keyword := strings.TrimSpace(component.Keyword); keyword != "" {
 				detailURL += "?destination=" + url.QueryEscape(keyword)
 			}
