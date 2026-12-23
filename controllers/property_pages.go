@@ -688,9 +688,10 @@ func propertyPageDocumentAssets(data any) (string, string, []string, []string, e
 			}, nil
 	case propertyDetailsPageData:
 		return page.PageTitle, "property-page", []string{
-				"/static/css/property-pages.css?v=5",
+				"/static/css/property-pages.css?v=6",
 			}, []string{
 				"/static/js/home-interactions.js?v=9",
+				"/static/js/property-details.js?v=1",
 			}, nil
 	default:
 		return "", "", nil, nil, fmt.Errorf("unsupported local property page data %T", data)

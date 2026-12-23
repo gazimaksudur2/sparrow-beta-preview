@@ -22,6 +22,18 @@
           {{if gt .ReviewCount 0}}<span class="detail-review-count">{{.ReviewCountText}}</span>{{end}}
         </div>
         {{if .Attributes}}<div class="detail-highlights">{{range .Attributes}}<span>{{.}}</span>{{end}}</div>{{end}}
+        <section class="detail-description" aria-labelledby="detail-description-title">
+          <h2 id="detail-description-title">Property description</h2>
+          <div class="detail-description-copy" id="detail-description-copy">
+            <h3>3 Bedroom House in Pupukea, Haleiwa</h3>
+            <p>Situated in Haleiwa in the O'ahu region, The Green Pineapple Main House home features a patio. The accommodation is 6 km from the Banzai Pipeline and has free WiFi throughout the property. The holiday home includes 3 bedrooms, 2 bathrooms with a shower, a seating area, and a kitchen with a dishwasher. Polynesian Cultural Center is 24 km from The Green Pineapple Main House home. The nearest airport is Honolulu International Airport, 54 km from the accommodation.</p>
+            <p>The Green Pineapple Main House home is located in Haleiwa.</p>
+            <p>This 3 Bedrooms House is suitable for tourists and travelers. It has several amenities that would guarantee your comfort. These amenities include: Internet, Security/Safety, Bedding/Linens, and several others. This is a good star rated property. Coming to Haleiwa and needing a place to stay? Be it for work or for leisure, consider staying at this House for your next visit, you will surely love it.</p>
+            <p>You can check the reviews and description of this 3 Bedrooms House if you want to learn more about this place in Haleiwa. These details are authentic, as they are provided by our partner, booking.com.</p>
+            <p>This The Green Pineapple Main House home in Haleiwa is well equipped and has all facilities that have been listed below. Please note that these details were shared to us by booking.com for the listed “The Green Pineapple Main House home”. We solely rely on their shared details and are regarded as “accurate”. If you have any concerns about the information or accuracy describing this House, please let us know.</p>
+          </div>
+          <button class="detail-description-toggle" type="button" aria-expanded="false" aria-controls="detail-description-copy" hidden>Show more</button>
+        </section>
         {{if .Amenities}}<section class="detail-section"><h2>Popular amenities</h2><ul class="detail-amenities">{{range .Amenities}}<li>{{.}}</li>{{end}}</ul></section>{{end}}
         {{if or .HasPetPolicy .HasEcoPolicy}}<section class="detail-section"><h2>Property policies</h2><ul class="detail-amenities">
           {{if .HasPetPolicy}}<li>{{if .PetFriendly}}Pet friendly{{else}}Pets not allowed{{end}}</li>{{end}}

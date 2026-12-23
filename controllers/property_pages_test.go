@@ -255,7 +255,7 @@ func TestLocalPropertyTemplatesRender(t *testing.T) {
 				Images:  []string{"/images/1.jpg", "/images/2.jpg", "/images/3.jpg", "/images/4.jpg"},
 				BackURL: "/refine?search=San+Francisco",
 			},
-			want: "Demo Hotel",
+			want: "3 Bedroom House in Pupukea, Haleiwa",
 		},
 	}
 	for _, test := range tests {
@@ -277,6 +277,11 @@ func TestLocalPropertyTemplatesRender(t *testing.T) {
 				if mainClose < 0 || modalStart < mainClose {
 					t.Fatal("listing main container must close before the filter modal and upstream footer")
 				}
+			}
+			if test.path == "templates/property/details.html" &&
+				(!strings.Contains(output.String(), `aria-controls="detail-description-copy"`) ||
+					!strings.Contains(output.String(), ">Show more</button>")) {
+				t.Fatal("property description must render its show-more control")
 			}
 		})
 	}
