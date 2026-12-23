@@ -281,6 +281,31 @@ func (l Listing) DisplayPrice() string {
 	return ""
 }
 
+// DisplayPriceBreakdown formats the nightly price and a multi-night total.
+func (l Listing) DisplayPriceBreakdown(nights int) (string, string) {
+	if nights < 1 {
+		return "", ""
+	}
+
+	values := []interface{}{l.PriceFrom, l.FromPrice, l.Price, l.Property.Price, l.Property.CachePrice}
+	for _, value := range values {
+		amount, ok := toFloat(value)
+		if !ok || math.IsNaN(amount) || math.IsInf(amount, 0) {
+			continue
+		}
+		format := func(value float64) string {
+			return l.currencySymbol() + groupThousands(int64(math.Round(value)))
+		}
+		return format(amount), format(amount * float64(nights))
+	}
+
+	price := strings.TrimSpace(l.DisplayPrice())
+	if strings.HasPrefix(strings.ToLower(price), "from ") {
+		price = strings.TrimSpace(price[len("from "):])
+	}
+	return price, ""
+}
+
 func (l Listing) currencySymbol() string {
 	if l.Currency == "" || l.Currency == "USD" {
 		return "$"

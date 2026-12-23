@@ -88,15 +88,21 @@ func HydrateBody(ctx context.Context, body string, components []TilesComponent, 
 				results <- blockResult{Component: comp, Err: err}
 				return
 			}
-			raw := cat.Result.Listings()
-			listings := client.FilterListingsWithReachableImages(ctx, raw, limit)
-			if len(listings) == 0 {
-				log.Printf("[home-hydrate] block empty id=%q keyword=%q result_count=%d candidates=%d (keeping upstream tiles)",
-					comp.TilesBlockID, keyword, cat.Result.Count, len(raw))
-			} else {
-				log.Printf("[home-hydrate] block ok id=%q keyword=%q candidates=%d listings=%d",
-					comp.TilesBlockID, keyword, len(raw), len(listings))
+			// raw := cat.Result.Listings()
+			// listings := client.FilterListingsWithReachableImages(ctx, raw, limit)
+			// if len(listings) == 0 {
+			// 	log.Printf("[home-hydrate] block empty id=%q keyword=%q result_count=%d candidates=%d (keeping upstream tiles)",
+			// 		comp.TilesBlockID, keyword, cat.Result.Count, len(raw))
+			// } else {
+			// 	log.Printf("[home-hydrate] block ok id=%q keyword=%q candidates=%d listings=%d",
+			// 		comp.TilesBlockID, keyword, len(raw), len(listings))
+			// }
+			listings := cat.Result.Listings()
+			if len(listings) > limit {
+				listings = listings[:limit]
 			}
+			log.Printf("[home-hydrate] block ok id=%q keyword=%q candidates=%d listings=%d",
+				comp.TilesBlockID, keyword, len(cat.Result.Listings()), len(listings))
 			results <- blockResult{Component: comp, Listings: listings}
 		}()
 	}
@@ -185,13 +191,17 @@ type tileTemplateData struct {
 	Listings  []tileTemplateListing
 }
 
+const tileStayNights = 7
+
 type tileTemplateListing struct {
 	Index            int
 	ID               string
 	DOMID            string
 	Title            string
 	Image            string
-	Price            string
+	NightlyPrice     string
+	SevenNightPrice  string
+	StayNights       int
 	Type             string
 	URL              string
 	Stars            []int
@@ -261,13 +271,17 @@ func renderCards(tilesTemplate *template.Template, component TilesComponent, lis
 		}
 		id := item.DisplayID()
 		counts := item.Property.Counts
+		nightlyPrice, sevenNightPrice := item.DisplayPriceBreakdown(tileStayNights)
 		data.Listings = append(data.Listings, tileTemplateListing{
-			Index:            i,
-			ID:               id,
-			DOMID:            "dyn-" + id + "-" + strconv.Itoa(i),
-			Title:            item.DisplayTitle(),
-			Image:            item.DisplayImage(),
-			Price:            item.DisplayPrice(),
+			Index: i,
+			ID:    id,
+			DOMID: "dyn-" + id + "-" + strconv.Itoa(i),
+			Title: item.DisplayTitle(),
+			// Image:         item.DisplayImage(),
+			Image:            "/images/" + strconv.Itoa(i%4+1) + ".jpg",
+			NightlyPrice:     nightlyPrice,
+			SevenNightPrice:  sevenNightPrice,
+			StayNights:       tileStayNights,
 			Type:             item.DisplayType(),
 			URL:              item.DisplayURL(),
 			Stars:            stars,

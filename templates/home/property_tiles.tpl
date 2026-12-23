@@ -29,7 +29,12 @@
       {{if .Attributes}}<div class="property-attributes">{{range .Attributes}}<span class="property-attribute">{{.}}</span>{{end}}</div>{{end}}
       {{if .Amenities}}<ul class="ellipsis color-dark pres__amenities">{{range .Amenities}}<li>{{if .IconURL}}<img alt="" aria-hidden="true" src="{{.IconURL}}"/>{{end}}<span>{{.Name}}</span></li>{{end}}</ul>{{end}}
       <div class="tile-footer">
-        {{if .Price}}<div class="tile-price">{{.Price}}</div>{{end}}
+        {{if .NightlyPrice}}
+        <div class="tile-price">
+          <div class="tile-price-per-night"><span class="tile-price-value">{{.NightlyPrice}}</span><span class="tile-price-unit">/night</span><img alt="" aria-hidden="true" class="tile-price-info" src="/static/img/info.svg"/></div>
+          {{if .SevenNightPrice}}<div class="tile-price-total">{{.StayNights}} nights - {{.SevenNightPrice}}</div>{{end}}
+        </div>
+        {{end}}
         <div class="tile-booking">
           {{if .PartnerKey}}<a class="overflow-hidden no-underline pres__responsive-image" href="{{.URL}}" rel="nofollow" target="_blank" title="{{.PartnerName}}">{{if eq .PartnerKey "booking"}}<img alt="Booking.com" class="partner-logo partner-logo--booking" loading="lazy" src="/images/booking.webp"/>{{else}}<span class="partner-logo partner-logo--{{.PartnerKey}}">{{.PartnerName}}</span>{{end}}</a>{{end}}
           <div class="pres__price"><a class="js-tiles-redirect" href="{{.URL}}" rel="nofollow" target="_blank">View Deal</a></div>

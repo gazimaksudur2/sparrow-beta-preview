@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -182,17 +183,54 @@ func TestRenderCardsIncludesTitle(t *testing.T) {
 	if !strings.Contains(html, "property-tiles sp-property-card") {
 		t.Fatalf("missing card class")
 	}
-	if !strings.Contains(html, "imgservice.varoom.com/640x417/") {
-		t.Fatalf("missing image service URL: %s", html)
+	if !strings.Contains(html, `src="/images/1.jpg"`) {
+		t.Fatalf("missing local listing image: %s", html)
 	}
-	if !strings.Contains(html, "From $307") {
-		t.Fatalf("missing price: %s", html)
+	if strings.Contains(html, "imgservice.varoom.com") {
+		t.Fatalf("API feature image was rendered: %s", html)
+	}
+	for _, want := range []string{
+		`<span class="tile-price-value">$307</span>`,
+		`<span class="tile-price-unit">/night</span>`,
+		`7 nights - $2,150`,
+		`src="/static/img/info.svg"`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("missing price markup %q: %s", want, html)
+		}
 	}
 	if !strings.Contains(html, "Hot Tub") {
 		t.Fatalf("missing amenity: %s", html)
 	}
 	if !strings.Contains(html, `data-tiles-block-id="block-test" data-location="Flagstaff, Arizona"`) {
 		t.Fatalf("component metadata missing from template output: %s", html)
+	}
+}
+
+func TestRenderCardsUsesLocalImageRotation(t *testing.T) {
+	listings := make([]travel.Listing, 5)
+	for i := range listings {
+		listings[i] = fullListing()
+		listings[i].ID = "BC-" + strconv.Itoa(i)
+		listings[i].Property.FeatureImage = "dummy-api-image.jpg"
+	}
+
+	out := renderTestCards(t, listings)
+	for _, want := range []string{
+		`src="/images/1.jpg"`,
+		`src="/images/2.jpg"`,
+		`src="/images/3.jpg"`,
+		`src="/images/4.jpg"`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing local image %s in rendered cards", want)
+		}
+	}
+	if got := strings.Count(out, `src="/images/1.jpg"`); got != 2 {
+		t.Errorf("first local image occurrences = %d, want 2", got)
+	}
+	if strings.Contains(out, "imgservice.varoom.com") {
+		t.Fatal("API feature image was rendered")
 	}
 }
 
@@ -294,7 +332,8 @@ func TestRenderCardsReferenceLayout(t *testing.T) {
 		`6 Bedrooms`,
 		`6 Baths`,
 		`15 Guests`,
-		`From $1,354`,
+		`<span class="tile-price-value">$1,354</span>`,
+		`7 nights - $9,477`,
 		`>View Deal</a>`,
 		`partner-logo partner-logo--booking`,
 		`src="/images/booking.webp"`,

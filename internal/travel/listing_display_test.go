@@ -146,6 +146,55 @@ func TestDisplayPriceGrouping(t *testing.T) {
 	}
 }
 
+func TestDisplayPriceBreakdown(t *testing.T) {
+	cases := []struct {
+		name      string
+		listing   Listing
+		nights    int
+		wantNight string
+		wantStay  string
+	}{
+		{
+			name:      "nested API price",
+			listing:   Listing{Property: ListingProperty{Price: 75785.0}},
+			nights:    7,
+			wantNight: "$75,785",
+			wantStay:  "$530,495",
+		},
+		{
+			name:      "rounded decimal price",
+			listing:   Listing{Property: ListingProperty{Price: 307.11}},
+			nights:    7,
+			wantNight: "$307",
+			wantStay:  "$2,150",
+		},
+		{
+			name:      "formatted string fallback",
+			listing:   Listing{Property: ListingProperty{Price: "From $120"}},
+			nights:    7,
+			wantNight: "$120",
+			wantStay:  "",
+		},
+		{
+			name:      "invalid stay duration",
+			listing:   Listing{Property: ListingProperty{Price: 120.0}},
+			nights:    0,
+			wantNight: "",
+			wantStay:  "",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			nightly, stay := tc.listing.DisplayPriceBreakdown(tc.nights)
+			if nightly != tc.wantNight || stay != tc.wantStay {
+				t.Fatalf("DisplayPriceBreakdown() = (%q, %q), want (%q, %q)",
+					nightly, stay, tc.wantNight, tc.wantStay)
+			}
+		})
+	}
+}
+
 func TestStarsAndScoreEdgeCases(t *testing.T) {
 	if got := (Listing{}).DisplayStars(); got != 0 {
 		t.Errorf("unrated stars = %d", got)

@@ -524,6 +524,43 @@
   line-height: 1.25;
 }
 
+.pres__tiles-container .tile-price-per-night {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+}
+
+.pres__tiles-container .tile-price-value {
+  white-space: nowrap;
+}
+
+.pres__tiles-container .tile-price-unit,
+.pres__tiles-container .tile-price-total {
+  color: #667085;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.pres__tiles-container .tile-price-per-night img.tile-price-info {
+  display: inline-block !important;
+  flex: 0 0 13px;
+  align-self: center;
+  width: 13px !important;
+  min-width: 13px !important;
+  max-width: 13px !important;
+  height: 13px !important;
+  min-height: 13px !important;
+  max-height: 13px !important;
+  margin: 0;
+  padding: 0;
+  object-fit: contain;
+}
+
+.pres__tiles-container .tile-price-total {
+  margin-top: 3px;
+  white-space: nowrap;
+}
+
 .pres__tiles-container .tile-booking {
   display: flex;
   flex: 0 0 auto;
