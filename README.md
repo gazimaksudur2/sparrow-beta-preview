@@ -16,6 +16,7 @@ routers/
 services/
 internal/                 # cache, cdn, items, render, travel, home
 templates/home/property_tiles.tpl
+templates/property/
 static/
 images/
 ```
@@ -29,11 +30,11 @@ images/
 | `travelapiurl` | TravelAPI base (`.../v1`) |
 | `travelapiorigin` | `Origin` header on TravelAPI `/location` and `/category/details` |
 | `xapikey` | Shared API key for TravelAPI + `/api/v1/get-activities` |
-| `categoryapiurl` | Upstream TravelAPI base for `/category/details`; defaults to `travelapiurl` when empty |
+| `categoryapiurl` | Upstream TravelAPI base for `/category/details` and `/listing/details`; defaults to `travelapiurl` when empty |
 
 Env overrides: `CDN_BASE_URL`, `ORIGIN_URL`, `TRAVEL_API_URL`, `TRAVEL_API_ORIGIN`, `X_API_KEY`, `CATEGORY_API_URL`, `PORT`.
 
-TravelAPI calls always send `Accept: application/json`, `Origin`, and `X-Api-Key`. Category uses `?items=true` (boolean include-flag — not a page size; omit → empty `Result`, numeric like `12` → 400). Listings are nested (`Result.Items[].Property` / `Partner` / `GeoInfo`); `FeatureImage` resolves via `PropertyImageURL` against `https://imgservice.varoom.com` (`.jpg` → `/640x417/…`, otherwise `/jpg/…`). Home tile hydration probes each final image URL (HEAD, then ranged GET) and only displays listings that return 200/206, then caps with `total_tiles`.
+TravelAPI calls always send `Accept: application/json`, `Origin`, and `X-Api-Key`. Category uses `items=1` to include listings. Home property cards use local images from `/images/1.jpg` through `/images/4.jpg`, while retaining API-provided listing details and seven-night price totals.
 
 ### TravelAPI / activities logs
 
@@ -48,9 +49,13 @@ Server stdout includes prefixed traces (API key values are never logged):
 | Request path | Behavior |
 |--------------|----------|
 | `/` | CDN header + upstream home body (property tile content is cleared and re-rendered from `templates/home/property_tiles.tpl` using each block's `tiles_component` metadata) + CDN footer. Loads `/static/css/home-overrides.css`. |
+| `/property-listings?destination=...` | Complete local listing page from `templates/property/listings.html`; resolves the destination, applies supported API filters, and renders cards using `templates/home/property_tiles.tpl`. |
+| `/property-details/:id` | Complete local property details page from `templates/property/details.html`; retrieves one listing by the category API's listing ID. |
 | other paths | basename → CDN `{slug}.json` as before |
 
 If TravelAPI fails or returns no listings for a block, its stable `tiles_block_id` container remains empty; upstream tile content is not returned.
+
+The listing page accepts `guests`, `min_price`, `max_price`, `pet_friendly`, `eco_friendly`, `amenities`, and `property_type` query parameters as documented in `Category_API_Reference.md`. Home-search dates are carried to the page for display, but the current API does not filter availability by dates. Price filters and rendered prices use the API's USD-per-night amounts.
 
 ## JSON API
 
@@ -60,7 +65,7 @@ If TravelAPI fails or returns no listings for a block, its stable `tiles_block_i
 | GET | `/api/v1/cache` | LRU cache status |
 | GET | `/api/v1/routes` | Route resolution rules |
 | GET | `/api/v1/get-activities/:location` | TravelAPI category details (`?items=true`). Requires header `X-Api-Key`. |
-| GET | `/v1/category/details/:slug` | Authenticated proxy to the configured upstream category API. Requires `X-Api-Key`; `:slug` is the upstream colon-delimited location slug plus its numeric location ID (for example `south-africa:northern-cape:kimberley:1819`). Supports `items=true|false|1|0` and a non-negative 32-bit `cursor`. The upstream response is returned without reshaping. |
+| GET | `/v1/category/details/:slug` | Authenticated proxy to the configured upstream category API. Requires `X-Api-Key`; `:slug` is the upstream colon-delimited location slug plus its numeric location ID (for example `south-africa:northern-cape:kimberley:1819`). Supports `items=true|false|1|0` and a listing-ID cursor of up to 100 characters. The upstream response is returned without reshaping. |
 
 Invalid authentication returns `401 {"error":"unauthorized"}`; malformed slugs or query parameters return `400`; unavailable services return `503`; and upstream failures return `502`.
 

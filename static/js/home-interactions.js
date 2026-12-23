@@ -39,6 +39,61 @@
     return new Set(values);
   }
 
+  function initializePropertySearchRedirect() {
+    document.addEventListener("click", (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      const button = target?.closest(".search-submit-btn, .search-property-btn");
+      if (!button) {
+        return;
+      }
+
+      const searchScope = button.closest(".property-search, .property-search-content") || document;
+      const findInput = (selectors) => {
+        for (const selector of selectors) {
+          const input = searchScope.querySelector(selector);
+          if (input) {
+            return input;
+          }
+        }
+        for (const selector of selectors) {
+          const input = document.querySelector(selector);
+          if (input) {
+            return input;
+          }
+        }
+        return null;
+      };
+      const destinationInput = findInput([
+        ".autocomplete-input",
+        ".search-dest-input",
+        "#location_search",
+        'input[aria-label="Destination"]',
+      ]);
+      const destination = destinationInput?.value.trim() || "";
+      event.preventDefault();
+      event.stopImmediatePropagation();
+
+      if (!destination) {
+        destinationInput?.focus();
+        return;
+      }
+
+      const params = new URLSearchParams({ destination });
+      const datesInput = findInput([".datepicker-input", ".search-datepicker-input", "#date_picker"]);
+      const dates = datesInput?.value.trim() || "";
+      if (dates) {
+        params.set("dates", dates);
+      }
+
+      const guestsInput = findInput([".auto-guest-input", ".search-guest-input", "#guest_picker"]);
+      const guests = guestsInput?.value.match(/\d+/)?.[0];
+      if (guests) {
+        params.set("guests", guests);
+      }
+      window.location.assign(`/property-listings?${params.toString()}`);
+    }, true);
+  }
+
   try {
     wishlist = parseWishlist(window.localStorage.getItem(WISHLIST_KEY));
   } catch (error) {
@@ -319,6 +374,7 @@
   }
 
   function initialize() {
+    initializePropertySearchRedirect();
     normalizeTileIcons();
     initializeFavorites();
     initializeCarousels();

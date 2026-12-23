@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}} | Sparrow</title>
+  <link rel="stylesheet" href="/static/css/property-pages.css?v=1">
+</head>
+<body class="property-page">
+  <header class="property-site-header">
+    <a class="property-brand" href="/" aria-label="Sparrow home">Sparrow<span> stays</span></a>
+    <nav aria-label="Main navigation">
+      <a href="/">Home</a>
+      <a href="{{.BackURL}}">Back to results</a>
+    </nav>
+  </header>
+  <main class="property-page-main property-details-main">
+    <div class="property-breadcrumbs"><a href="/">Home</a><span aria-hidden="true">›</span><a href="{{.BackURL}}">Stays</a>{{range .Breadcrumb}}<span aria-hidden="true">›</span><span>{{.}}</span>{{end}}</div>
+    <section class="detail-heading">
+      <div>
+        <p class="page-eyebrow">{{if .Type}}{{.Type}}{{else}}Property details{{end}}</p>
+        <h1>{{.Title}}</h1>
+        {{if .Breadcrumb}}<p class="detail-location">{{range $index, $place := .Breadcrumb}}{{if $index}}<span aria-hidden="true">·</span>{{end}}{{$place}}{{end}}</p>{{end}}
+      </div>
+      <a class="back-link" href="{{.BackURL}}">Back to results</a>
+    </section>
+    <section aria-label="Property photos" class="detail-gallery">
+      <img alt="{{.Title}} photo 1" class="detail-gallery-main" src="{{index .Images 0}}">
+      <div class="detail-gallery-side">
+        {{range $index, $image := .Images}}{{if $index}}<img alt="Additional photo of {{$.Title}}" src="{{$image}}">{{end}}{{end}}
+      </div>
+    </section>
+    <div class="detail-content-grid">
+      <section class="detail-information">
+        <div class="detail-review-row">
+          {{if .Stars}}<span class="detail-stars" aria-label="{{len .Stars}} star property">{{range .Stars}}<img alt="" aria-hidden="true" src="/static/img/starSVG.svg">{{end}}</span>{{end}}
+          {{if .HasReviewScore}}<span class="detail-score">{{.ReviewScore}}</span>{{end}}
+          {{if gt .ReviewCount 0}}<span class="detail-review-count">{{.ReviewCountText}}</span>{{end}}
+        </div>
+        {{if .Attributes}}<div class="detail-highlights">{{range .Attributes}}<span>{{.}}</span>{{end}}</div>{{end}}
+        {{if .Amenities}}<section class="detail-section"><h2>Popular amenities</h2><ul class="detail-amenities">{{range .Amenities}}<li>{{.}}</li>{{end}}</ul></section>{{end}}
+        {{if or .HasPetPolicy .HasEcoPolicy}}<section class="detail-section"><h2>Property policies</h2><ul class="detail-amenities">
+          {{if .HasPetPolicy}}<li>{{if .PetFriendly}}Pet friendly{{else}}Pets not allowed{{end}}</li>{{end}}
+          {{if .HasEcoPolicy}}<li>{{if .EcoFriendly}}Eco friendly{{else}}Not marked eco friendly{{end}}</li>{{end}}
+        </ul></section>{{end}}
+      </section>
+      <aside class="detail-booking-card">
+        <p class="detail-booking-label">Partner price</p>
+        {{if .NightlyPrice}}<p class="detail-nightly-price">{{.NightlyPrice}} <span>/night</span></p>{{end}}
+        {{if .SevenNightPrice}}<p class="detail-seven-night-price">7 nights - {{.SevenNightPrice}}</p>{{end}}
+        {{if .PartnerName}}<p class="detail-partner-name">Offered by {{.PartnerName}}</p>{{end}}
+        <a class="property-button detail-deal-button" href="{{.PartnerURL}}" rel="nofollow noopener" target="_blank">View deal</a>
+        <p class="detail-booking-note">Final price and availability are confirmed by the booking partner.</p>
+      </aside>
+    </div>
+  </main>
+  <footer class="property-site-footer">Sparrow stays <span>·</span> Property information is supplied by the listing partner.</footer>
+</body>
+</html>

@@ -9,6 +9,7 @@ import (
 	"math"
 	"net/http"
 	"net/url"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -93,23 +94,26 @@ type CategoryResponse struct {
 
 // CategoryResult holds listing results; TravelAPI returns nested Items.
 type CategoryResult struct {
-	Count      int         `json:"Count"`
-	UpdatedAt  interface{} `json:"UpdatedAt,omitempty"`
-	NextCursor int         `json:"NextCursor,omitempty"`
-	Items      []Listing   `json:"Items"`
-	Properties []Listing   `json:"Properties"`
-	List       []Listing   `json:"List"`
-	Activities []Listing   `json:"Activities"`
+	Count         int         `json:"Count"`
+	AverageRating float64     `json:"AverageRating,omitempty"`
+	UpdatedAt     interface{} `json:"UpdatedAt,omitempty"`
+	NextCursor    string      `json:"NextCursor,omitempty"`
+	Items         []Listing   `json:"Items"`
+	Properties    []Listing   `json:"Properties"`
+	List          []Listing   `json:"List"`
+	Activities    []Listing   `json:"Activities"`
 }
 
 // Listing matches a Result.Items entry (Property / Partner / GeoInfo nested).
 // Flat fields remain for older/fixture payloads.
 type Listing struct {
-	ID       string          `json:"ID"`
-	Id       string          `json:"Id"`
-	GeoInfo  ListingGeoInfo  `json:"GeoInfo"`
-	Property ListingProperty `json:"Property"`
-	Partner  ListingPartner  `json:"Partner"`
+	ID              string          `json:"ID"`
+	Id              string          `json:"Id"`
+	PropertyGroupID string          `json:"PropertyGroupID"`
+	Feed            int             `json:"Feed"`
+	GeoInfo         ListingGeoInfo  `json:"GeoInfo"`
+	Property        ListingProperty `json:"Property"`
+	Partner         ListingPartner  `json:"Partner"`
 
 	// Flat fallbacks
 	PropertyID    string      `json:"PropertyID"`
@@ -139,34 +143,53 @@ type Listing struct {
 
 // ListingGeoInfo is per-item geo from category details.
 type ListingGeoInfo struct {
-	City       string        `json:"City"`
-	Country    string        `json:"Country"`
-	Display    string        `json:"Display"`
-	Lat        string        `json:"Lat"`
-	Lng        string        `json:"Lng"`
-	Categories []GeoCategory `json:"Categories"`
+	LocationID  string        `json:"LocationID"`
+	City        string        `json:"City"`
+	Country     string        `json:"Country"`
+	CountryCode string        `json:"CountryCode"`
+	Display     string        `json:"Display"`
+	Lat         string        `json:"Lat"`
+	Lng         string        `json:"Lng"`
+	Categories  []GeoCategory `json:"Categories"`
 }
 
 // GeoCategory is one breadcrumb level (country, state, region, city, neighborhood...)
 // on a listing's GeoInfo.
 type GeoCategory struct {
-	Name string `json:"Name"`
-	Slug string `json:"Slug"`
-	Type string `json:"Type"`
+	LocationID string   `json:"LocationID"`
+	Name       string   `json:"Name"`
+	Slug       string   `json:"Slug"`
+	Type       string   `json:"Type"`
+	Display    []string `json:"Display"`
 }
 
 // ListingProperty is the nested Property object on category items.
 type ListingProperty struct {
-	PropertyName string        `json:"PropertyName"`
-	PropertySlug string        `json:"PropertySlug"`
-	PropertyType string        `json:"PropertyType"`
-	FeatureImage string        `json:"FeatureImage"`
-	Price        interface{}   `json:"Price"`
-	CachePrice   interface{}   `json:"CachePrice"`
-	ReviewScore  interface{}   `json:"ReviewScore"`
-	StarRating   interface{}   `json:"StarRating"`
-	TopAmenities []string      `json:"TopAmenities"`
-	Counts       ListingCounts `json:"Counts"`
+	PropertyName       string            `json:"PropertyName"`
+	PropertySlug       string            `json:"PropertySlug"`
+	PropertyTypeID     int               `json:"PropertyTypeID"`
+	PropertyType       string            `json:"PropertyType"`
+	FeatureImage       string            `json:"FeatureImage"`
+	Price              interface{}       `json:"Price"`
+	CachePrice         interface{}       `json:"CachePrice"`
+	ReviewScore        interface{}       `json:"ReviewScore"`
+	StarRating         interface{}       `json:"StarRating"`
+	RoomSize           float64           `json:"RoomSize"`
+	TopAmenities       []string          `json:"TopAmenities"`
+	TopListedAmenities []ListingAmenity  `json:"TopListedAmenities"`
+	Amenities          map[string]string `json:"Amenities"`
+	EcoFriendly        *bool             `json:"EcoFriendly"`
+	IsEcoFriendly      *bool             `json:"IsEcoFriendly"`
+	PetFriendly        *bool             `json:"PetFriendly"`
+	IsPetFriendly      *bool             `json:"IsPetFriendly"`
+	UpdatedAt          string            `json:"UpdatedAt"`
+	Counts             ListingCounts     `json:"Counts"`
+}
+
+// ListingAmenity is one named amenity in TopListedAmenities.
+type ListingAmenity struct {
+	ID   string `json:"ID"`
+	Name string `json:"Name"`
 }
 
 // ListingCounts holds bedroom/bathroom/review counts.
@@ -179,6 +202,7 @@ type ListingCounts struct {
 
 // ListingPartner holds partner booking links.
 type ListingPartner struct {
+	Name     string `json:"Name"`
 	ID       string `json:"ID"`
 	URL      string `json:"URL"`
 	CacheURL string `json:"CacheURL"`
@@ -281,18 +305,24 @@ func (l Listing) DisplayPrice() string {
 	return ""
 }
 
+// PriceAmount returns the first valid numeric nightly price exposed by the API.
+func (l Listing) PriceAmount() (float64, bool) {
+	for _, value := range []interface{}{l.PriceFrom, l.FromPrice, l.Price, l.Property.Price, l.Property.CachePrice} {
+		amount, ok := toFloat(value)
+		if ok && amount >= 0 && !math.IsNaN(amount) && !math.IsInf(amount, 0) {
+			return amount, true
+		}
+	}
+	return 0, false
+}
+
 // DisplayPriceBreakdown formats the nightly price and a multi-night total.
 func (l Listing) DisplayPriceBreakdown(nights int) (string, string) {
 	if nights < 1 {
 		return "", ""
 	}
 
-	values := []interface{}{l.PriceFrom, l.FromPrice, l.Price, l.Property.Price, l.Property.CachePrice}
-	for _, value := range values {
-		amount, ok := toFloat(value)
-		if !ok || math.IsNaN(amount) || math.IsInf(amount, 0) {
-			continue
-		}
+	if amount, ok := l.PriceAmount(); ok {
 		format := func(value float64) string {
 			return l.currencySymbol() + groupThousands(int64(math.Round(value)))
 		}
@@ -367,6 +397,25 @@ func (l Listing) DisplayURL() string {
 func (l Listing) DisplayAmenities() []string {
 	if len(l.Property.TopAmenities) > 0 {
 		return l.Property.TopAmenities
+	}
+	if len(l.Property.TopListedAmenities) > 0 {
+		amenities := make([]string, 0, len(l.Property.TopListedAmenities))
+		for _, amenity := range l.Property.TopListedAmenities {
+			if name := strings.TrimSpace(amenity.Name); name != "" {
+				amenities = append(amenities, name)
+			}
+		}
+		return amenities
+	}
+	if len(l.Property.Amenities) > 0 {
+		amenities := make([]string, 0, len(l.Property.Amenities))
+		for _, name := range l.Property.Amenities {
+			if name = strings.TrimSpace(name); name != "" {
+				amenities = append(amenities, name)
+			}
+		}
+		sort.Strings(amenities)
+		return amenities
 	}
 	return l.Amenities
 }
@@ -482,10 +531,9 @@ type PartnerBrand struct {
 	Name string
 }
 
-// DisplayPartner derives the partner brand from the partner/listing URL host.
-// The API exposes no partner name, so the host is the source of truth; the
-// "BC-" ID prefix (Booking.com feed) is only a fallback when no URL host exists.
+// DisplayPartner prefers the API partner name and uses the URL host to identify its brand.
 func (l Listing) DisplayPartner() PartnerBrand {
+	partnerName := strings.TrimSpace(l.Partner.Name)
 	for _, raw := range []string{l.Partner.URL, l.Partner.CacheURL, l.URL, l.Link} {
 		u, err := url.Parse(strings.TrimSpace(raw))
 		if err != nil {
@@ -495,7 +543,14 @@ func (l Listing) DisplayPartner() PartnerBrand {
 		if host == "" {
 			continue
 		}
-		return brandFromHost(host)
+		brand := brandFromHost(host)
+		if partnerName != "" {
+			brand.Name = partnerName
+		}
+		return brand
+	}
+	if partnerName != "" {
+		return PartnerBrand{Key: "other", Name: partnerName}
 	}
 	if strings.HasPrefix(strings.ToUpper(strings.TrimSpace(l.ID)), "BC-") {
 		return PartnerBrand{Key: "booking", Name: "Booking.com"}
@@ -645,6 +700,52 @@ func (c *Client) GetActivities(ctx context.Context, location string) (*CategoryR
 	log.Printf("[travelapi] get-activities ok location=%q slug=%q listings=%d",
 		location, loc.Slug, len(cat.Result.Listings()))
 	return cat, nil
+}
+
+// GetListings resolves the search keyword and requests filtered category results.
+func (c *Client) GetListings(ctx context.Context, location string, query url.Values) (*CategoryResponse, error) {
+	loc, err := c.ResolveLocation(ctx, location)
+	if err != nil {
+		return nil, fmt.Errorf("resolve listing location: %w", err)
+	}
+
+	categorySlug := loc.Slug
+	if c.categoryBaseURL != "" && loc.GeoInfo.LocationID != "" {
+		categorySlug = appendLocationID(categorySlug, loc.GeoInfo.LocationID)
+	}
+	params := make(url.Values, len(query)+1)
+	for key, values := range query {
+		params[key] = append([]string(nil), values...)
+	}
+	params.Set("items", "1")
+
+	raw, err := c.CategoryDetailsJSON(ctx, categorySlug, params)
+	if err != nil {
+		return nil, fmt.Errorf("fetch filtered category listings: %w", err)
+	}
+	var response CategoryResponse
+	if err := json.Unmarshal(raw, &response); err != nil {
+		return nil, fmt.Errorf("decode filtered category listings: %w", err)
+	}
+	return &response, nil
+}
+
+// ListingDetails returns a single listing by the ID from a category response.
+func (c *Client) ListingDetails(ctx context.Context, listingID string) (*Listing, error) {
+	listingID = strings.TrimSpace(listingID)
+	if listingID == "" {
+		return nil, fmt.Errorf("listing ID is required")
+	}
+	categoryBaseURL := c.categoryBaseURL
+	if categoryBaseURL == "" {
+		categoryBaseURL = c.baseURL
+	}
+	rawURL := fmt.Sprintf("%s/listing/details/%s", strings.TrimRight(categoryBaseURL, "/"), url.PathEscape(listingID))
+	var listing Listing
+	if err := c.getJSON(ctx, "listing details", rawURL, &listing); err != nil {
+		return nil, err
+	}
+	return &listing, nil
 }
 
 func appendLocationID(slug, locationID string) string {

@@ -276,6 +276,111 @@ func TestCategoryDetailsJSONPreservesUpstreamResponse(t *testing.T) {
 	}
 }
 
+func TestGetListingsForwardsFiltersAndStringCursor(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/travel/location", func(w http.ResponseWriter, r *http.Request) {
+		if got := r.URL.Query().Get("keyword"); got != "San Francisco" {
+			t.Fatalf("location keyword = %q", got)
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"Slug":    "usa/california/san-francisco",
+			"GeoInfo": map[string]any{"LocationID": "178305"},
+		})
+	})
+	mux.HandleFunc("/category/v1/category/details/usa:california:san-francisco:178305", func(w http.ResponseWriter, r *http.Request) {
+		query := r.URL.Query()
+		for key, want := range map[string]string{
+			"items":         "1",
+			"limit":         "20",
+			"guests":        "2",
+			"amenities":     "10,15",
+			"property_type": "1-7",
+			"cursor":        "CAT-DEMO-NEXT-2",
+		} {
+			if got := query.Get(key); got != want {
+				t.Errorf("%s = %q, want %q", key, got, want)
+			}
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"Result": map[string]any{
+				"Count":         41,
+				"AverageRating": 8.23,
+				"NextCursor":    "CAT-DEMO-NEXT-3",
+				"Items": []map[string]any{{
+					"ID": "CAT-DEMO-WHARF-0001",
+					"Property": map[string]any{
+						"PropertyTypeID": 1,
+						"PropertyType":   "Hotel",
+						"Price":          205,
+						"TopListedAmenities": []map[string]string{
+							{"ID": "7", "Name": "Internet"},
+						},
+						"PetFriendly": true,
+					},
+					"Partner": map[string]any{
+						"Name": "Booking.com",
+						"URL":  "https://www.booking.com/hotel/example",
+					},
+				}},
+			},
+		})
+	})
+	server := httptest.NewServer(mux)
+	defer server.Close()
+
+	client := NewClient(server.URL+"/travel", "sparrow.example", "test-key")
+	client.SetCategoryBaseURL(server.URL + "/category/v1")
+	query := url.Values{
+		"limit":         {"20"},
+		"guests":        {"2"},
+		"amenities":     {"10,15"},
+		"property_type": {"1-7"},
+		"cursor":        {"CAT-DEMO-NEXT-2"},
+	}
+	response, err := client.GetListings(context.Background(), "San Francisco", query)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if response.Result.Count != 41 || response.Result.NextCursor != "CAT-DEMO-NEXT-3" {
+		t.Fatalf("result metadata = %#v", response.Result)
+	}
+	listings := response.Result.Listings()
+	if len(listings) != 1 || listings[0].Property.PropertyTypeID != 1 {
+		t.Fatalf("listings = %#v", listings)
+	}
+	if got := listings[0].DisplayAmenities(); len(got) != 1 || got[0] != "Internet" {
+		t.Fatalf("amenities = %#v", got)
+	}
+}
+
+func TestListingDetailsUsesCategoryAPIBase(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/category/v1/listing/details/CAT-DEMO-WHARF-0001", func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("X-Api-Key") != "test-key" {
+			t.Errorf("X-Api-Key = %q", r.Header.Get("X-Api-Key"))
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"ID": "CAT-DEMO-WHARF-0001",
+			"Property": map[string]any{
+				"PropertyName": "Demo Fishermans Wharf Hotel",
+				"Price":        205,
+			},
+		})
+	})
+	server := httptest.NewServer(mux)
+	defer server.Close()
+
+	client := NewClient(server.URL+"/travel", "sparrow.example", "test-key")
+	client.SetCategoryBaseURL(server.URL + "/category/v1")
+	listing, err := client.ListingDetails(context.Background(), "CAT-DEMO-WHARF-0001")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if listing.DisplayTitle() != "Demo Fishermans Wharf Hotel" || listing.Property.Price != float64(205) {
+		t.Fatalf("listing = %#v", listing)
+	}
+}
+
 func TestFlatListingFallback(t *testing.T) {
 	item := Listing{
 		ID:        "p1",

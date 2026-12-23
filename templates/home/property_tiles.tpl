@@ -2,7 +2,7 @@
 <div class="pointer tile-container js-property-tile" data-counter="{{.Index}}" data-id="{{.ID}}" data-index="{{.Index}}" data-tiles-block-id="{{$.Component.TilesBlockID}}" data-location="{{$.Component.Keyword}}" id="js-item-{{.Index}}">
   <div class="property-tiles sp-property-card" id="js-{{.DOMID}}-border">
     <div class="image-section relative">
-      <a class="pres__images js-tiles-redirect" href="{{.URL}}" rel="nofollow" target="_blank" title="{{.Title}}">
+      <a class="pres__images js-tiles-redirect" href="{{.DetailURL}}" {{if .OpenExternal}}rel="nofollow" target="_blank"{{end}} title="{{.Title}}">
         {{if .Image}}<img alt="{{.Title}}" class="pres__images_img featured-image" decoding="async" loading="lazy" src="{{.Image}}"/>{{end}}
         <span class="common-tile indicators pres__indicators" aria-hidden="true">{{range .SlideIndicators}}<span class="{{.Class}}" data-slide-index="{{.Index}}"></span>{{end}}</span>
       </a>
@@ -20,7 +20,7 @@
         {{if .Stars}}<span class="pres__stars" role="img" aria-label="{{len .Stars}} star property">{{range .Stars}}<img alt="" aria-hidden="true" class="pres__star" src="/static/img/starSVG.svg"/>{{end}}</span>{{end}}
         {{if .Type}}<span class="property-type color-dark-light pres__font-11">{{.Type}}</span>{{end}}
       </div>
-      <a class="property-title pres__title" href="{{.URL}}" target="_blank" title="{{.Title}}">{{.Title}}</a>
+      <a class="property-title pres__title" href="{{.DetailURL}}" {{if .OpenExternal}}rel="nofollow" target="_blank"{{end}} title="{{.Title}}">{{.Title}}</a>
       {{if .Breadcrumb}}<div class="property-info text-dark property-breadcrumb"><span class="property-breadcrumb-icon"><img alt="" aria-hidden="true" src="/static/img/location-marker-icon-2.svg"/></span><ul class="ellipsis color-dark">{{range .Breadcrumb}}<li><span class="line-ellipsis">{{.}}</span></li>{{end}}</ul></div>{{end}}
       <div class="reviews pres__rating-review">
         {{if .HasReviewScore}}<span class="review-score-badge {{.ReviewLikeState}}"><img alt="" aria-hidden="true" class="pres__icon" src="/static/img/thumbSVG.svg"/><span>{{.ReviewScore}}</span></span>{{else if eq .ReviewCount 0}}<span class="review-score-badge no-review">New</span>{{end}}

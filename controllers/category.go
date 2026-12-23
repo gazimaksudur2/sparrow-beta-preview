@@ -54,20 +54,16 @@ func (c *CategoryController) Details() {
 	}
 
 	// Optional keyset cursor = previous response's Result.NextCursor.
-	cursor := 0
-	if s := c.GetString("cursor"); s != "" {
-		parsed, err := strconv.ParseInt(s, 10, 32)
-		if err != nil || parsed < 0 {
-			c.fail(400, "invalid cursor")
-			return
-		}
-		cursor = int(parsed)
+	cursor := strings.TrimSpace(c.GetString("cursor"))
+	if len(cursor) > 100 || strings.ContainsAny(cursor, "\x00\r\n") {
+		c.fail(400, "invalid cursor")
+		return
 	}
 
 	query := url.Values{}
 	query.Set("items", strconv.FormatBool(includeItems))
-	if c.GetString("cursor") != "" {
-		query.Set("cursor", strconv.Itoa(cursor))
+	if cursor != "" {
+		query.Set("cursor", cursor)
 	}
 	ctx, cancel := context.WithTimeout(c.Ctx.Request.Context(), categoryDetailsTimeout)
 	defer cancel()

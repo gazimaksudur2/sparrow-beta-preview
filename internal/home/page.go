@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"html/template"
 	"log"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -35,6 +36,7 @@ type TilesComponent struct {
 	TotalTiles         int    `json:"total_tiles"`
 	Layout             string `json:"layout"`
 	TilesComponentType string `json:"tiles_component_type"`
+	LinkToDetails      bool   `json:"-"`
 }
 
 // ParseCDN unmarshals home.json bytes.
@@ -199,6 +201,8 @@ type tileTemplateListing struct {
 	DOMID            string
 	Title            string
 	Image            string
+	DetailURL        string
+	OpenExternal     bool
 	NightlyPrice     string
 	SevenNightPrice  string
 	StayNights       int
@@ -241,6 +245,15 @@ func loadTilesTemplate() (*template.Template, error) {
 	return tilesTemplate, nil
 }
 
+// RenderCards renders listing cards using the shared local property-tiles template.
+func RenderCards(component TilesComponent, listings []travel.Listing) (string, error) {
+	tilesTemplate, err := loadTilesTemplate()
+	if err != nil {
+		return "", err
+	}
+	return renderCards(tilesTemplate, component, listings)
+}
+
 func renderCards(tilesTemplate *template.Template, component TilesComponent, listings []travel.Listing) (string, error) {
 	data := tileTemplateData{
 		Component: component,
@@ -272,6 +285,13 @@ func renderCards(tilesTemplate *template.Template, component TilesComponent, lis
 		id := item.DisplayID()
 		counts := item.Property.Counts
 		nightlyPrice, sevenNightPrice := item.DisplayPriceBreakdown(tileStayNights)
+		detailURL := item.DisplayURL()
+		if component.LinkToDetails {
+			detailURL = "/property-details/" + url.PathEscape(id)
+			if keyword := strings.TrimSpace(component.Keyword); keyword != "" {
+				detailURL += "?destination=" + url.QueryEscape(keyword)
+			}
+		}
 		data.Listings = append(data.Listings, tileTemplateListing{
 			Index: i,
 			ID:    id,
@@ -279,6 +299,8 @@ func renderCards(tilesTemplate *template.Template, component TilesComponent, lis
 			Title: item.DisplayTitle(),
 			// Image:         item.DisplayImage(),
 			Image:            "/images/" + strconv.Itoa(i%4+1) + ".jpg",
+			DetailURL:        detailURL,
+			OpenExternal:     !component.LinkToDetails,
 			NightlyPrice:     nightlyPrice,
 			SevenNightPrice:  sevenNightPrice,
 			StayNights:       tileStayNights,

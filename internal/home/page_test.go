@@ -234,6 +234,27 @@ func TestRenderCardsUsesLocalImageRotation(t *testing.T) {
 	}
 }
 
+func TestRenderCardsCanLinkToLocalPropertyDetails(t *testing.T) {
+	tilesTemplate, err := loadTilesTemplate()
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := renderCards(tilesTemplate, TilesComponent{
+		Keyword:       "San Francisco",
+		TilesBlockID:  "listing-results",
+		LinkToDetails: true,
+	}, []travel.Listing{fullListing()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, `href="/property-details/BC-9967917?destination=San`) {
+		t.Fatalf("property card does not link to local details: %s", out)
+	}
+	if !strings.Contains(out, `href="https://www.booking.com/hotel/us/shoreline-towers-2086-destin.html" rel="nofollow" target="_blank">View Deal</a>`) {
+		t.Fatalf("partner deal link was not preserved: %s", out)
+	}
+}
+
 func TestRenderCardsReferencesStaticSVGAssets(t *testing.T) {
 	root, err := RepoRoot()
 	if err != nil {
@@ -337,6 +358,7 @@ func TestRenderCardsReferenceLayout(t *testing.T) {
 		`>View Deal</a>`,
 		`partner-logo partner-logo--booking`,
 		`src="/images/booking.webp"`,
+		`href="https://www.booking.com/hotel/us/shoreline-towers-2086-destin.html" rel="nofollow" target="_blank"`,
 		`class="tiles-btn fav-icon" data-id="BC-9967917"`,
 		`aria-pressed="false"`,
 		`data-wishlist-heart`,
