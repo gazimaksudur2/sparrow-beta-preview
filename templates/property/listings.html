@@ -10,7 +10,6 @@
         <h1>{{if .Destination}}{{.Destination}} Vacation Rentals{{else}}Vacation Rentals{{end}}</h1>
         {{if not .PromptLocation}}<p>{{.Count}} stays found{{if gt .AverageRating 0.0}} <span aria-hidden="true">·</span> Average rating {{printf "%.1f" .AverageRating}}{{end}}</p>{{end}}
       </div>
-      <span class="share-listings" aria-hidden="true">↗</span>
     </section>
 
     <div class="listing-toolbar">
@@ -20,7 +19,6 @@
         <button class="filter-chip" data-open-filters type="button">{{.Guests}} {{if eq .Guests "1"}}Guest{{else}}Guests{{end}}</button>
         <button class="filter-chip filter-chip-more" data-open-filters type="button">More Filters{{if gt .ActiveFilterCount 0}}<span>{{.ActiveFilterCount}}</span>{{end}}</button>
       </div>
-      <div class="sort-label">Sort by <strong>Most Popular</strong></div>
     </div>
 
     {{if .ErrorMessage}}<p class="page-error" role="alert">{{.ErrorMessage}}</p>{{end}}
