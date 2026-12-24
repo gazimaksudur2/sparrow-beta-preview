@@ -251,9 +251,16 @@ func TestLocalPropertyTemplatesRender(t *testing.T) {
 		{
 			path: "templates/property/details.html",
 			data: propertyDetailsPageData{
-				Title:   "Demo Hotel",
-				Images:  []string{"/images/1.jpg", "/images/2.jpg", "/images/3.jpg", "/images/4.jpg"},
-				BackURL: "/refine?search=San+Francisco",
+				Title:           "Demo Hotel",
+				HeadingTitle:    "Demo Hotel | Hotel in San Francisco",
+				Images:          []string{"/images/1.jpg", "/images/2.jpg", "/images/3.jpg", "/images/4.jpg"},
+				Stars:           []int{0, 1, 2, 3},
+				HasReviewScore:  true,
+				ReviewScore:     "8.5",
+				ReviewCount:     12,
+				ReviewCountText: "12 reviews",
+				Attributes:      []string{"3 Bedrooms", "2 Bathrooms", "6 Guests"},
+				BackURL:         "/refine?search=San+Francisco",
 			},
 			want: "3 Bedroom House in Pupukea, Haleiwa",
 		},
@@ -270,6 +277,19 @@ func TestLocalPropertyTemplatesRender(t *testing.T) {
 			}
 			if !strings.Contains(output.String(), test.want) {
 				t.Fatalf("rendered page missing %q", test.want)
+			}
+			if test.path == "templates/property/details.html" {
+				titleIndex := strings.Index(output.String(), "<h1>Demo Hotel | Hotel in San Francisco</h1>")
+				metadataIndex := strings.Index(output.String(), `class="detail-heading-meta"`)
+				galleryIndex := strings.Index(output.String(), `class="detail-gallery"`)
+				if titleIndex < 0 || metadataIndex <= titleIndex || galleryIndex <= metadataIndex {
+					t.Fatal("property title and metadata must render above the photo gallery")
+				}
+				for _, value := range []string{"8.5", "12 reviews", "3 Bedrooms", "2 Bathrooms", "6 Guests"} {
+					if !strings.Contains(output.String(), value) {
+						t.Errorf("rendered details page missing metadata %q", value)
+					}
+				}
 			}
 			if test.path == "templates/property/listings.html" {
 				mainClose := strings.Index(output.String(), "</main>")
@@ -309,7 +329,7 @@ func TestBuildPropertyDetailsPageDataUsesAPIFieldsAndLocalGallery(t *testing.T) 
 			PetFriendly:  &petFriendly,
 			EcoFriendly:  &ecoFriendly,
 			TopAmenities: []string{"Internet", "Parking"},
-			Counts:       travel.ListingCounts{Bedroom: 2, Bathroom: 1, Reviews: 370, Occupancy: 3},
+			Counts:       travel.ListingCounts{Bedroom: 2, Bathroom: 2, Reviews: 370, Occupancy: 3},
 		},
 		Partner: travel.ListingPartner{
 			Name: "Booking.com",
@@ -318,7 +338,9 @@ func TestBuildPropertyDetailsPageDataUsesAPIFieldsAndLocalGallery(t *testing.T) 
 	}
 
 	data := buildPropertyDetailsPageData(listing, "San Francisco")
-	if data.Title != "Demo Hotel" || data.Type != "Hotel" || data.ReviewScore != "8.5" {
+	if data.Title != "Demo Hotel" || data.HeadingTitle != "Demo Hotel | Hotel in San Francisco" ||
+		data.PageTitle != "Demo Hotel | Hotel in San Francisco | Sparrow" ||
+		data.ReviewScore != "8.5" {
 		t.Fatalf("detail data = %#v", data)
 	}
 	if data.NightlyPrice != "$205" || data.SevenNightPrice != "$1,435" {
@@ -329,6 +351,9 @@ func TestBuildPropertyDetailsPageDataUsesAPIFieldsAndLocalGallery(t *testing.T) 
 	}
 	if data.PartnerName != "Booking.com" || data.PartnerURL != "https://www.booking.com/hotel/example" {
 		t.Fatalf("partner data = %#v", data)
+	}
+	if got := strings.Join(data.Attributes, ", "); got != "2 Bedrooms, 2 Bathrooms, 3 Guests" {
+		t.Errorf("detail attributes = %q", got)
 	}
 	if data.BackURL != "/refine?search=San+Francisco" {
 		t.Errorf("back URL = %q", data.BackURL)

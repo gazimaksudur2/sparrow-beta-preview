@@ -83,8 +83,8 @@ type propertyListingPageData struct {
 type propertyDetailsPageData struct {
 	ID              string
 	Title           string
+	HeadingTitle    string
 	PageTitle       string
-	Type            string
 	Breadcrumb      []string
 	Images          []string
 	Stars           []int
@@ -523,6 +523,18 @@ func buildPropertyDetailsPageData(listing *travel.Listing, destination string) p
 	if listing == nil {
 		return propertyDetailsPageData{}
 	}
+	title := listing.DisplayTitle()
+	propertyType := listing.DisplayType()
+	location := strings.TrimSpace(listing.GeoInfo.City)
+	if location == "" {
+		breadcrumb := listing.DisplayBreadcrumb()
+		if len(breadcrumb) > 0 {
+			location = breadcrumb[len(breadcrumb)-1]
+		} else {
+			location = listing.DisplayLocation()
+		}
+	}
+	headingTitle := propertyHeadingTitle(title, propertyType, location)
 	score, hasScore := listing.DisplayReviewScore()
 	reviewScore := ""
 	if hasScore {
@@ -550,9 +562,9 @@ func buildPropertyDetailsPageData(listing *travel.Listing, destination string) p
 	}
 	return propertyDetailsPageData{
 		ID:              listing.DisplayID(),
-		Title:           listing.DisplayTitle(),
-		PageTitle:       listing.DisplayTitle() + " | Sparrow",
-		Type:            listing.DisplayType(),
+		Title:           title,
+		HeadingTitle:    headingTitle,
+		PageTitle:       headingTitle + " | Sparrow",
 		Breadcrumb:      listing.DisplayBreadcrumb(),
 		Images:          []string{"/images/1.jpg", "/images/2.jpg", "/images/3.jpg", "/images/4.jpg"},
 		Stars:           stars,
@@ -574,13 +586,24 @@ func buildPropertyDetailsPageData(listing *travel.Listing, destination string) p
 	}
 }
 
+func propertyHeadingTitle(title, propertyType, location string) string {
+	title = strings.TrimSpace(title)
+	if propertyType = strings.TrimSpace(propertyType); propertyType != "" {
+		title += " | " + propertyType
+	}
+	if location = strings.TrimSpace(location); location != "" {
+		title += " in " + location
+	}
+	return title
+}
+
 func listingAttributes(counts travel.ListingCounts) []string {
 	var attributes []string
 	if counts.Bedroom > 0 {
 		attributes = append(attributes, countLabel(counts.Bedroom, "Bedroom", "Bedrooms"))
 	}
 	if counts.Bathroom > 0 {
-		attributes = append(attributes, countLabel(counts.Bathroom, "Bath", "Baths"))
+		attributes = append(attributes, countLabel(counts.Bathroom, "Bathroom", "Bathrooms"))
 	}
 	if counts.Occupancy > 0 {
 		attributes = append(attributes, countLabel(counts.Occupancy, "Guest", "Guests"))

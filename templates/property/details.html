@@ -2,9 +2,15 @@
     <div class="property-breadcrumbs"><a href="/">Home</a><span aria-hidden="true">›</span><a href="{{.BackURL}}">Stays</a>{{range .Breadcrumb}}<span aria-hidden="true">›</span><span>{{.}}</span>{{end}}</div>
     <section class="detail-heading">
       <div>
-        <p class="page-eyebrow">{{if .Type}}{{.Type}}{{else}}Property details{{end}}</p>
-        <h1>{{.Title}}</h1>
-        {{if .Breadcrumb}}<p class="detail-location">{{range $index, $place := .Breadcrumb}}{{if $index}}<span aria-hidden="true">·</span>{{end}}{{$place}}{{end}}</p>{{end}}
+        <h1>{{.HeadingTitle}}</h1>
+        <div class="detail-heading-meta">
+          <div class="detail-review-row">
+            {{if .Stars}}<span class="detail-stars" aria-label="{{len .Stars}} star property">{{range .Stars}}<img alt="" aria-hidden="true" src="/static/img/starSVG.svg">{{end}}</span>{{end}}
+            {{if .HasReviewScore}}<span class="detail-score">{{.ReviewScore}}</span>{{end}}
+            {{if gt .ReviewCount 0}}<span class="detail-review-count">{{.ReviewCountText}}</span>{{end}}
+          </div>
+          {{if .Attributes}}<div class="detail-highlights">{{range .Attributes}}<span>{{.}}</span>{{end}}</div>{{end}}
+        </div>
       </div>
       <a class="back-link" href="{{.BackURL}}">Back to results</a>
     </section>
@@ -16,12 +22,6 @@
     </section>
     <div class="detail-content-grid">
       <section class="detail-information">
-        <div class="detail-review-row">
-          {{if .Stars}}<span class="detail-stars" aria-label="{{len .Stars}} star property">{{range .Stars}}<img alt="" aria-hidden="true" src="/static/img/starSVG.svg">{{end}}</span>{{end}}
-          {{if .HasReviewScore}}<span class="detail-score">{{.ReviewScore}}</span>{{end}}
-          {{if gt .ReviewCount 0}}<span class="detail-review-count">{{.ReviewCountText}}</span>{{end}}
-        </div>
-        {{if .Attributes}}<div class="detail-highlights">{{range .Attributes}}<span>{{.}}</span>{{end}}</div>{{end}}
         <section class="detail-description" aria-labelledby="detail-description-title">
           <h2 id="detail-description-title">Property description</h2>
           <div class="detail-description-copy" id="detail-description-copy">
