@@ -18,10 +18,10 @@
 
 .pres__tiles-container .tile-container {
   box-sizing: border-box;
-  flex: 0 0 calc((100% - 48px) / 4) !important;
-  max-width: none;
+  flex: 0 0 320px !important;
+  max-width: 100%;
   min-width: 0 !important;
-  width: auto !important;
+  width: 320px !important;
   padding-left: 0 !important;
   padding-right: 0 !important;
 }
@@ -30,6 +30,7 @@
   position: relative;
   box-sizing: border-box;
   width: 100%;
+  height: 500px;
   display: flex;
   flex-direction: column;
   background: #fff;
@@ -225,7 +226,7 @@
   width: 30px;
   height: 30px;
   border-radius: 999px;
-  background: rgba(5, 150, 105, 0.9);
+  background: rgba(148, 59, 166, 0.9);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -301,7 +302,9 @@
   flex-direction: column;
   gap: 8px;
   padding: 14px 16px 16px;
-  flex: 1 0 auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .pres__tiles-container .pres__info {
@@ -331,7 +334,7 @@
   box-sizing: border-box;
   padding: 3px 7px;
   border-radius: 5px;
-  background: #16a99b;
+  background: #943BA6;
   color: #fff;
   font-size: 13px;
   font-weight: 700;
@@ -419,6 +422,27 @@
   line-height: 1.4;
 }
 
+.pres__tiles-container .property-title.pres__title {
+  flex: 0 0 auto;
+  max-height: 2.5em;
+}
+
+.pres__tiles-container .pres__amenities li {
+  max-width: calc(50% - 3px);
+}
+
+.pres__tiles-container .pres__amenities li span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pres__tiles-container .pres__amenities li.amenity-more {
+  flex: 0 0 auto;
+  width: auto;
+}
+
 .pres__tiles-container .property-attribute:not(:last-child)::after {
   content: "·";
   margin: 0 7px;
@@ -467,14 +491,14 @@
   padding: 0;
   list-style: none;
   font-size: 12px;
-  color: #268e9a;
+  color: #943BA6;
 }
 
 .pres__tiles-container .property-breadcrumb {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #268e9a;
+  color: #943BA6;
 }
 
 .pres__tiles-container .property-breadcrumb-icon {
@@ -594,7 +618,7 @@
   min-height: 38px;
   padding: 8px 16px;
   border-radius: 6px;
-  background: #1fa6a6;
+  background: #943BA6;
   color: #fff !important;
   font-size: 12px;
   font-weight: 700;
@@ -605,7 +629,7 @@
 }
 
 .pres__tiles-container .pres__price a:hover {
-  background: #188f8f;
+  background: #7A2F86;
 }
 
 /* Partner wordmarks used where no static logo asset is available. */
@@ -763,7 +787,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #268e9a;
+  color: #943BA6;
   font-size: 12px;
 }
 
@@ -779,7 +803,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  color: #268e9a;
+  color: #943BA6;
 }
 
 .pres__tiles-container .tile-v3 .property-breadcrumb li {
@@ -820,7 +844,7 @@
   box-sizing: border-box;
   padding: 3px 7px;
   border-radius: 5px;
-  background: #16a99b;
+  background: #943BA6;
   color: #fff;
 }
 
@@ -1000,7 +1024,7 @@
   min-height: 38px;
   padding: 8px 16px;
   border-radius: 6px;
-  background: #1fa6a6;
+  background: #943BA6;
   color: #fff;
   font-size: 12px;
   font-weight: 700;
@@ -1045,34 +1069,10 @@
   }
 }
 
-/* Mobile: 360px-575px, one tile per row. */
+/* Narrow screens use the available width instead of the fixed desktop card width. */
 @media (max-width: 575px) {
   .pres__tiles-container .tile-container {
     flex-basis: 100% !important;
     width: 100% !important;
-  }
-}
-
-/* Tablet: 576px-1023px, two tiles per row. */
-@media (min-width: 576px) and (max-width: 1023px) {
-  .pres__tiles-container .tile-container {
-    flex-basis: calc((100% - 16px) / 2) !important;
-    width: calc((100% - 16px) / 2) !important;
-  }
-}
-
-/* Laptop: 1024px-1444px, three tiles per row. */
-@media (min-width: 1024px) and (max-width: 1444px) {
-  .pres__tiles-container .tile-container {
-    flex-basis: calc((100% - 32px) / 3) !important;
-    width: calc((100% - 32px) / 3) !important;
-  }
-}
-
-/* Desktop: 1445px and wider, four tiles per row. */
-@media (min-width: 1445px) {
-  .pres__tiles-container .tile-container {
-    flex-basis: calc((100% - 48px) / 4) !important;
-    width: calc((100% - 48px) / 4) !important;
   }
 }

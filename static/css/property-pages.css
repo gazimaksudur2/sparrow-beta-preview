@@ -36,7 +36,7 @@ body.property-page {
 }
 
 .property-brand span {
-  color: #45c6bc;
+  color: #943BA6;
   font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -72,7 +72,7 @@ body.property-page {
 }
 
 .property-breadcrumbs a {
-  color: #087f8c;
+  color: #943BA6;
   text-decoration: none;
 }
 
@@ -91,7 +91,7 @@ body.property-page {
 
 .page-eyebrow {
   margin: 0 0 8px;
-  color: #168f95;
+  color: #943BA6;
   font-size: 12px;
   font-weight: 750;
   letter-spacing: 0.09em;
@@ -144,7 +144,7 @@ body.property-page {
   padding: 10px 17px;
   border: 0;
   border-radius: 8px;
-  background: #1fa6a6;
+  background: #943BA6;
   color: #fff;
   font: inherit;
   font-size: 13px;
@@ -156,7 +156,7 @@ body.property-page {
 }
 
 .property-button:hover {
-  background: #188f8f;
+  background: #7A2F86;
 }
 
 .listing-layout {
@@ -192,7 +192,7 @@ body.property-page {
 }
 
 .filter-heading a {
-  color: #168f95;
+  color: #943BA6;
   font-size: 12px;
   font-weight: 650;
   text-decoration: none;
@@ -251,7 +251,7 @@ body.property-page {
   height: 16px;
   flex: 0 0 16px;
   margin: 0;
-  accent-color: #159e9e;
+  accent-color: #943BA6;
 }
 
 .filter-submit {
@@ -377,7 +377,7 @@ body.property-page {
 }
 
 .back-link {
-  color: #168f95;
+  color: #943BA6;
   font-size: 13px;
   font-weight: 700;
   text-decoration: none;
@@ -458,7 +458,7 @@ body.property-page {
 .detail-score {
   padding: 5px 8px;
   border-radius: 6px;
-  background: #16a99b;
+  background: #943BA6;
   color: #fff;
   font-weight: 750;
 }
@@ -518,7 +518,7 @@ body.property-page {
   padding: 0;
   border: 0;
   background: transparent;
-  color: #087f8c;
+  color: #943BA6;
   font: inherit;
   font-size: 13px;
   font-weight: 750;
@@ -731,7 +731,7 @@ body.property-page.listing-page {
   right: max(24px, calc((100vw - 1440px) / 2));
   padding: 12px 18px;
   border-radius: 7px;
-  background: #1fa6a6;
+  background: #943BA6;
   color: #fff;
   font-size: 12px;
   font-weight: 750;
@@ -778,7 +778,7 @@ body.property-page.listing-page {
   border: 1px solid #dbe8ed;
   border-radius: 9px;
   background: #e8f5fb;
-  color: #159e9e;
+  color: #943BA6;
   font: inherit;
   font-size: 20px;
   cursor: pointer;
@@ -814,7 +814,7 @@ body.property-page.listing-page {
 
 .filter-chip:hover,
 .filter-chip:focus-visible {
-  border-color: #1fa6a6;
+  border-color: #943BA6;
 }
 
 .filter-chip-more {
@@ -831,7 +831,7 @@ body.property-page.listing-page {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: #1fa6a6;
+  background: #943BA6;
   color: #fff;
   font-size: 10px;
 }
@@ -957,7 +957,7 @@ body.property-page.listing-page {
 }
 
 .pet-filter-icon {
-  color: #3ab5bd;
+  color: #943BA6;
 }
 
 .eco-filter-icon {
@@ -983,7 +983,7 @@ body.property-page.listing-page {
   width: 20px;
   height: 20px;
   margin: 0;
-  accent-color: #1fa6a6;
+  accent-color: #943BA6;
 }
 
 .filter-help {
@@ -1046,7 +1046,7 @@ body.property-page.listing-page {
   height: 30px;
   border: 0;
   border-radius: 4px;
-  background: #1fa6a6;
+  background: #943BA6;
   color: #fff;
   font: inherit;
   font-size: 20px;

@@ -20,14 +20,14 @@
         {{if .Stars}}<span class="pres__stars" role="img" aria-label="{{len .Stars}} star property">{{range .Stars}}<img alt="" aria-hidden="true" class="pres__star" src="/static/img/starSVG.svg"/>{{end}}</span>{{end}}
         {{if .Type}}<span class="property-type color-dark-light pres__font-11">{{.Type}}</span>{{end}}
       </div>
-      <a class="property-title pres__title" href="{{.DetailURL}}" {{if .OpenExternal}}rel="nofollow" target="_blank"{{end}} title="{{.Title}}">{{.Title}}</a>
+      <a class="property-title pres__title" href="{{.DetailURL}}" {{if .OpenExternal}}rel="nofollow" target="_blank"{{end}} title="{{.Title}}">{{.DisplayTitle}}</a>
       {{if .Breadcrumb}}<div class="property-info text-dark property-breadcrumb"><span class="property-breadcrumb-icon"><img alt="" aria-hidden="true" src="/static/img/location-marker-icon-2.svg"/></span><ul class="ellipsis color-dark">{{range .Breadcrumb}}<li><span class="line-ellipsis">{{.}}</span></li>{{end}}</ul></div>{{end}}
       <div class="reviews pres__rating-review">
         {{if .HasReviewScore}}<span class="review-score-badge {{.ReviewLikeState}}"><img alt="" aria-hidden="true" class="pres__icon" src="/static/img/thumbSVG.svg"/><span>{{.ReviewScore}}</span></span>{{else if eq .ReviewCount 0}}<span class="review-score-badge no-review">New</span>{{end}}
         {{if gt .ReviewCount 0}}<span class="number-of-review">{{.ReviewCountLabel}}</span>{{end}}
       </div>
       {{if .Attributes}}<div class="property-attributes">{{range .Attributes}}<span class="property-attribute">{{.}}</span>{{end}}</div>{{end}}
-      {{if .Amenities}}<ul class="ellipsis color-dark pres__amenities">{{range .Amenities}}<li>{{if .IconURL}}<img alt="" aria-hidden="true" src="{{.IconURL}}"/>{{end}}<span>{{.Name}}</span></li>{{end}}</ul>{{end}}
+      {{if .Amenities}}<ul class="ellipsis color-dark pres__amenities">{{range $index, $amenity := .Amenities}}{{if lt $index 3}}<li>{{if $amenity.IconURL}}<img alt="" aria-hidden="true" src="{{$amenity.IconURL}}"/>{{end}}<span title="{{$amenity.Name}}">{{$amenity.DisplayName}}</span></li>{{end}}{{end}}{{if gt (len .Amenities) 3}}<li class="amenity-more" title="More amenities available" aria-label="More amenities available">...</li>{{end}}</ul>{{end}}
       <div class="tile-footer">
         {{if .NightlyPrice}}
         <div class="tile-price">

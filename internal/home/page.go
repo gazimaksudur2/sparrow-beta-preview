@@ -207,6 +207,7 @@ type tileTemplateListing struct {
 	ID               string
 	DOMID            string
 	Title            string
+	DisplayTitle     string
 	Image            string
 	DetailURL        string
 	OpenExternal     bool
@@ -230,8 +231,9 @@ type tileTemplateListing struct {
 }
 
 type tileTemplateAmenity struct {
-	Name    string
-	IconURL string
+	Name        string
+	DisplayName string
+	IconURL     string
 }
 
 type tileSlideIndicator struct {
@@ -300,10 +302,11 @@ func renderCards(tilesTemplate *template.Template, component TilesComponent, lis
 			}
 		}
 		data.Listings = append(data.Listings, tileTemplateListing{
-			Index: i,
-			ID:    id,
-			DOMID: "dyn-" + id + "-" + strconv.Itoa(i),
-			Title: item.DisplayTitle(),
+			Index:        i,
+			ID:           id,
+			DOMID:        "dyn-" + id + "-" + strconv.Itoa(i),
+			Title:        item.DisplayTitle(),
+			DisplayTitle: truncateTileText(item.DisplayTitle(), 55),
 			// Image:         item.DisplayImage(),
 			Image:            "/images/" + strconv.Itoa(i%4+1) + ".jpg",
 			DetailURL:        detailURL,
@@ -367,9 +370,24 @@ func templateAmenities(labels []string) []tileTemplateAmenity {
 		case "pool", "private pool":
 			iconURL = "/static/img/pool.svg"
 		}
-		amenities = append(amenities, tileTemplateAmenity{Name: label, IconURL: iconURL})
+		amenities = append(amenities, tileTemplateAmenity{
+			Name:        label,
+			DisplayName: truncateTileText(label, 22),
+			IconURL:     iconURL,
+		})
 	}
 	return amenities
+}
+
+func truncateTileText(value string, maxRunes int) string {
+	runes := []rune(value)
+	if len(runes) <= maxRunes {
+		return value
+	}
+	if maxRunes <= 3 {
+		return string(runes[:maxRunes])
+	}
+	return strings.TrimRight(string(runes[:maxRunes-3]), " ") + "..."
 }
 
 func reviewCountLabel(n int) string {

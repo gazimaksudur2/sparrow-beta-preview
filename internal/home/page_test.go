@@ -471,6 +471,44 @@ func TestRenderCardsNewWithoutReviews(t *testing.T) {
 	}
 }
 
+func TestRenderCardsLimitsLongTitlesAndAmenities(t *testing.T) {
+	listing := fullListing()
+	listing.Property.PropertyName = "A Beautiful Seaside Home With An Extraordinarily Long Property Name"
+	listing.Property.TopAmenities = []string{
+		"Private Beach With A Very Long Scenic Shoreline",
+		"Oceanfront",
+		"Pool",
+		"Extremely Spacious Outdoor Entertainment Area",
+	}
+	out := renderTestCards(t, []travel.Listing{listing})
+
+	title := listing.Property.PropertyName
+	if !strings.Contains(out, `title="`+title+`">`+truncateTileText(title, 55)+`</a>`) {
+		t.Error("expected full title attribute and truncated title text")
+	}
+	amenitiesStart := strings.Index(out, `class="ellipsis color-dark pres__amenities"`)
+	if amenitiesStart < 0 {
+		t.Fatal("missing amenities list")
+	}
+	amenitiesEnd := strings.Index(out[amenitiesStart:], "</ul>")
+	if amenitiesEnd < 0 {
+		t.Fatal("amenities list is not closed")
+	}
+	amenitiesHTML := out[amenitiesStart : amenitiesStart+amenitiesEnd]
+	if count := strings.Count(amenitiesHTML, "<li"); count != 4 {
+		t.Errorf("amenity list item count = %d, want 3 amenities and overflow indicator", count)
+	}
+	if !strings.Contains(amenitiesHTML, `title="Private Beach With A Very Long Scenic Shoreline">`+truncateTileText(listing.Property.TopAmenities[0], 22)) {
+		t.Error("expected full amenity title and truncated display text")
+	}
+	if !strings.Contains(amenitiesHTML, `class="amenity-more" title="More amenities available"`) {
+		t.Error("missing amenities overflow indicator")
+	}
+	if strings.Contains(amenitiesHTML, "Extremely Spacious Outdoor Entertainment Area") {
+		t.Error("amenity beyond the first three was rendered")
+	}
+}
+
 func TestRenderCardsSingularReview(t *testing.T) {
 	l := fullListing()
 	l.Property.Counts.Reviews = 1
