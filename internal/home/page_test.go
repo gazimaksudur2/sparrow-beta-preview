@@ -329,7 +329,7 @@ func TestRenderCardsReferencesStaticSVGAssets(t *testing.T) {
 		`src="/static/img/heart-outline.svg"`:          1,
 		`src="/static/img/location-marker-icon-2.svg"`: 1,
 		`src="/static/img/nextArrowSVG.svg"`:           2,
-		`src="/static/img/pool.svg"`:                   1,
+		`src="/static/img/pool.svg"`:                   0,
 		`src="/static/img/starSVG.svg"`:                3,
 		`src="/static/img/thumbSVG.svg"`:               1,
 	} {
@@ -495,8 +495,8 @@ func TestRenderCardsLimitsLongTitlesAndAmenities(t *testing.T) {
 		t.Fatal("amenities list is not closed")
 	}
 	amenitiesHTML := out[amenitiesStart : amenitiesStart+amenitiesEnd]
-	if count := strings.Count(amenitiesHTML, "<li"); count != 4 {
-		t.Errorf("amenity list item count = %d, want 3 amenities and overflow indicator", count)
+	if count := strings.Count(amenitiesHTML, "<li"); count != 3 {
+		t.Errorf("amenity list item count = %d, want 2 amenities and overflow indicator", count)
 	}
 	if !strings.Contains(amenitiesHTML, `title="Private Beach With A Very Long Scenic Shoreline">`+truncateTileText(listing.Property.TopAmenities[0], 22)) {
 		t.Error("expected full amenity title and truncated display text")
@@ -504,8 +504,10 @@ func TestRenderCardsLimitsLongTitlesAndAmenities(t *testing.T) {
 	if !strings.Contains(amenitiesHTML, `class="amenity-more" title="More amenities available"`) {
 		t.Error("missing amenities overflow indicator")
 	}
-	if strings.Contains(amenitiesHTML, "Extremely Spacious Outdoor Entertainment Area") {
-		t.Error("amenity beyond the first three was rendered")
+	for _, omitted := range listing.Property.TopAmenities[2:] {
+		if strings.Contains(amenitiesHTML, omitted) {
+			t.Errorf("amenity beyond the first two was rendered: %q", omitted)
+		}
 	}
 }
 

@@ -21,7 +21,6 @@
       </div>
     </div>
 
-    {{if .ErrorMessage}}<p class="page-error" role="alert">{{.ErrorMessage}}</p>{{end}}
     {{if .PromptLocation}}
     <div class="empty-listings"><h3>Choose a destination</h3><p>Enter a destination in the search form to see available properties.</p></div>
     {{else if .HasCards}}
@@ -29,7 +28,7 @@
       <div class="pres__tiles-container property-listing-grid"><div class="pres__row-container">{{.Cards}}</div></div>
       {{if .HasNextPage}}<div class="pagination-control"><a class="property-button" href="{{.NextPageURL}}">Show more stays</a></div>{{end}}
     </section>
-    {{else if not .ErrorMessage}}
+    {{else}}
     <div class="empty-listings"><h3>No stays match these filters</h3><p>Try adjusting your price range or removing a filter.</p></div>
     {{end}}
 </main>

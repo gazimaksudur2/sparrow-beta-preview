@@ -3,7 +3,7 @@ package controllers
 import (
 	"context"
 	"errors"
-	"fmt"
+	"log"
 	"net/http"
 	"strings"
 	"time"
@@ -28,8 +28,8 @@ type PageController struct {
 func (c *PageController) Get() {
 	app := services.Get()
 	if app == nil {
-		c.Ctx.Output.SetStatus(http.StatusInternalServerError)
-		c.Ctx.Output.Body([]byte("services not initialized"))
+		log.Printf("[page] services are not initialized")
+		writeServerError(&c.Controller, http.StatusInternalServerError)
 		return
 	}
 
@@ -59,6 +59,7 @@ func (c *PageController) Get() {
 	bySlug := make(map[string][]byte, len(fragments))
 	for _, res := range results {
 		if res.Err != nil {
+			log.Printf("[page] failed to load fragment %q: %v", res.Slug, res.Err)
 			status := http.StatusBadGateway
 			if errors.Is(res.Err, context.DeadlineExceeded) || errors.Is(res.Err, context.Canceled) {
 				status = http.StatusGatewayTimeout
@@ -69,8 +70,7 @@ func (c *PageController) Get() {
 				writeNotFound(&c.Controller)
 				return
 			}
-			c.Ctx.Output.SetStatus(status)
-			c.Ctx.Output.Body([]byte(fmt.Sprintf("failed to load fragment %q: %v", res.Slug, res.Err)))
+			writeServerError(&c.Controller, status)
 			return
 		}
 		bySlug[res.Slug] = res.Body
@@ -78,20 +78,20 @@ func (c *PageController) Get() {
 
 	headerBody, ok := bySlug["header"]
 	if !ok {
-		c.Ctx.Output.SetStatus(http.StatusInternalServerError)
-		c.Ctx.Output.Body([]byte("missing header fragment"))
+		log.Printf("[page] missing header fragment")
+		writeServerError(&c.Controller, http.StatusInternalServerError)
 		return
 	}
 	footerBody, ok := bySlug["footer"]
 	if !ok {
-		c.Ctx.Output.SetStatus(http.StatusInternalServerError)
-		c.Ctx.Output.Body([]byte("missing footer fragment"))
+		log.Printf("[page] missing footer fragment")
+		writeServerError(&c.Controller, http.StatusInternalServerError)
 		return
 	}
 	pageBody, ok := bySlug[pageSlug]
 	if !ok {
-		c.Ctx.Output.SetStatus(http.StatusInternalServerError)
-		c.Ctx.Output.Body([]byte("missing page fragment"))
+		log.Printf("[page] missing page fragment %q", pageSlug)
+		writeServerError(&c.Controller, http.StatusInternalServerError)
 		return
 	}
 
@@ -102,8 +102,8 @@ func (c *PageController) Get() {
 		extraJS = append(extraJS, "/static/js/home-interactions.js?v=9")
 		homePage, err := prepareHomePage(ctx, app, pageBody)
 		if err != nil {
-			c.Ctx.Output.SetStatus(http.StatusInternalServerError)
-			c.Ctx.Output.Body([]byte(fmt.Sprintf("home render error: %v", err)))
+			log.Printf("[page] home render error: %v", err)
+			writeServerError(&c.Controller, http.StatusInternalServerError)
 			return
 		}
 		pageBody = homePage
@@ -111,8 +111,8 @@ func (c *PageController) Get() {
 
 	html, err := render.ComposeWithAssets(headerBody, pageBody, footerBody, extraCSS, extraJS)
 	if err != nil {
-		c.Ctx.Output.SetStatus(http.StatusInternalServerError)
-		c.Ctx.Output.Body([]byte(fmt.Sprintf("render error: %v", err)))
+		log.Printf("[page] compose error: %v", err)
+		writeServerError(&c.Controller, http.StatusInternalServerError)
 		return
 	}
 	writeHTML(c, html)

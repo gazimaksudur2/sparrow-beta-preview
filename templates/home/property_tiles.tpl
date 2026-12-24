@@ -27,7 +27,7 @@
         {{if gt .ReviewCount 0}}<span class="number-of-review">{{.ReviewCountLabel}}</span>{{end}}
       </div>
       {{if .Attributes}}<div class="property-attributes">{{range .Attributes}}<span class="property-attribute">{{.}}</span>{{end}}</div>{{end}}
-      {{if .Amenities}}<ul class="ellipsis color-dark pres__amenities">{{range $index, $amenity := .Amenities}}{{if lt $index 3}}<li>{{if $amenity.IconURL}}<img alt="" aria-hidden="true" src="{{$amenity.IconURL}}"/>{{end}}<span title="{{$amenity.Name}}">{{$amenity.DisplayName}}</span></li>{{end}}{{end}}{{if gt (len .Amenities) 3}}<li class="amenity-more" title="More amenities available" aria-label="More amenities available">...</li>{{end}}</ul>{{end}}
+      {{if .Amenities}}<ul class="ellipsis color-dark pres__amenities">{{range $index, $amenity := .Amenities}}{{if lt $index 2}}<li>{{if $amenity.IconURL}}<img alt="" aria-hidden="true" src="{{$amenity.IconURL}}"/>{{end}}<span title="{{$amenity.Name}}">{{$amenity.DisplayName}}</span></li>{{end}}{{end}}{{if gt (len .Amenities) 2}}<li class="amenity-more" title="More amenities available" aria-label="More amenities available">...</li>{{end}}</ul>{{end}}
       <div class="tile-footer">
         {{if .NightlyPrice}}
         <div class="tile-price">

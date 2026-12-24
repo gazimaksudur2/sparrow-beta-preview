@@ -78,7 +78,6 @@ type propertyListingPageData struct {
 	HasPriceFilter    bool
 	ActiveFilterCount int
 	PromptLocation    bool
-	ErrorMessage      string
 }
 
 type propertyDetailsPageData struct {
@@ -171,11 +170,7 @@ func (c *PropertyListingController) Get() {
 	category, err := app.Travel.GetListings(ctx, filters.destination, filters.apiQuery())
 	if err != nil {
 		log.Printf("[property-listings] destination=%q: %v", filters.destination, err)
-		data.ErrorMessage = "We could not load stays for this destination. Please try again."
-		if renderErr := renderLocalPropertyPage(&c.Controller, "templates/property/listings.html", data, http.StatusBadGateway); renderErr != nil {
-			log.Printf("[property-listings] render error: %v", renderErr)
-			writePageError(&c.Controller, http.StatusInternalServerError, "Could not render property listings.")
-		}
+		writeServerError(&c.Controller, http.StatusBadGateway)
 		return
 	}
 
@@ -191,11 +186,7 @@ func (c *PropertyListingController) Get() {
 	}, listings)
 	if err != nil {
 		log.Printf("[property-listings] render cards destination=%q: %v", filters.destination, err)
-		data.ErrorMessage = "We could not render stays for this destination."
-		if renderErr := renderLocalPropertyPage(&c.Controller, "templates/property/listings.html", data, http.StatusInternalServerError); renderErr != nil {
-			log.Printf("[property-listings] render error: %v", renderErr)
-			writePageError(&c.Controller, http.StatusInternalServerError, "Could not render property listings.")
-		}
+		writeServerError(&c.Controller, http.StatusInternalServerError)
 		return
 	}
 
@@ -748,6 +739,11 @@ func propertyPageShell(ctx context.Context, client *cdn.Client) ([]byte, []byte,
 }
 
 func writePageError(c *web.Controller, status int, message string) {
+	if status >= 500 && status <= 599 {
+		log.Printf("[property-page] status=%d: %s", status, message)
+		writeServerError(c, status)
+		return
+	}
 	c.Ctx.Output.Header("Content-Type", "text/plain; charset=utf-8")
 	c.Ctx.Output.SetStatus(status)
 	c.Ctx.Output.Body([]byte(message))
