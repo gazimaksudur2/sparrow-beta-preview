@@ -245,24 +245,39 @@ func TestLocalPropertyTemplatesRender(t *testing.T) {
 				Cards:       template.HTML(`<article class="test-card">Local card</article>`),
 				HasCards:    true,
 				Count:       1,
+				UpdatedAt:   "2026-12-22T06:31:18Z",
 			},
 			want: `<article class="test-card">Local card</article>`,
 		},
 		{
 			path: "templates/property/details.html",
 			data: propertyDetailsPageData{
-				Title:           "Demo Hotel",
-				HeadingTitle:    "Demo Hotel | Hotel in San Francisco",
-				Images:          []string{"/images/1.jpg", "/images/2.jpg", "/images/3.jpg", "/images/4.jpg"},
-				Stars:           []int{0, 1, 2, 3},
-				HasReviewScore:  true,
-				ReviewScore:     "8.5",
-				ReviewCount:     12,
-				ReviewCountText: "12 reviews",
-				Attributes:      []string{"3 Bedrooms", "2 Bathrooms", "6 Guests"},
-				BackURL:         "/refine?search=San+Francisco",
+				Title:            "Demo Hotel",
+				HeadingTitle:     "Demo Hotel | Hotel in San Francisco",
+				Subtitle:         "2 Bedroom Hotel in Fisherman's Wharf, San Francisco",
+				Images:           []string{"/images/1.jpg", "/images/2.jpg", "/images/3.jpg", "/images/4.jpg"},
+				Stars:            []int{0, 1, 2, 3},
+				IsNew:            true,
+				HasReviewScore:   true,
+				ReviewScore:      "8.5",
+				ReviewCount:      12,
+				ReviewCountText:  "12 reviews",
+				Attributes:       []string{"3 Bedrooms", "2 Bathrooms", "6 Guests"},
+				ShortDescription: "A welcoming hotel by the waterfront.",
+				Description:      []string{"A detailed partner-provided description."},
+				Amenities:        []string{"Internet", "Parking"},
+				AmenityGroups: []travel.ListingAmenityGroup{
+					{Category: "Internet", Items: []travel.ListingAmenity{{Name: "Wi-Fi"}}},
+				},
+				Policies:      []propertyPolicyData{{Title: "Pet policy", Details: "Pets are permitted."}},
+				LicenseNumber: "LIC-123",
+				HasRoomInfo:   true,
+				RoomType:      "Hotel room",
+				Beds:          []travel.ListingBed{{BedType: "Queen", Quantity: 1}},
+				Facilities:    []travel.ListingFacility{{Category: "Bathroom", Items: []string{"Shower"}}},
+				BackURL:       "/refine?search=San+Francisco",
 			},
-			want: "3 Bedroom House in Pupukea, Haleiwa",
+			want: "2 Bedroom Hotel in Fisherman&#39;s Wharf, San Francisco",
 		},
 	}
 	for _, test := range tests {
@@ -285,13 +300,30 @@ func TestLocalPropertyTemplatesRender(t *testing.T) {
 				if titleIndex < 0 || metadataIndex <= titleIndex || galleryIndex <= metadataIndex {
 					t.Fatal("property title and metadata must render above the photo gallery")
 				}
-				for _, value := range []string{"8.5", "12 reviews", "3 Bedrooms", "2 Bathrooms", "6 Guests"} {
+				for _, value := range []string{
+					"8.5", "12 reviews", "3 Bedrooms", "2 Bathrooms", "6 Guests",
+					"A welcoming hotel by the waterfront.", "A detailed partner-provided description.",
+					"Facility overview", "Wi-Fi", "Pet policy", "Pets are permitted.", "LIC-123",
+					"Room arrangement", "Hotel room", "Queen bed", "Shower",
+					"data-open-photo-viewer", `id="property-photo-viewer"`,
+				} {
 					if !strings.Contains(output.String(), value) {
 						t.Errorf("rendered details page missing metadata %q", value)
 					}
 				}
+				if strings.Contains(output.String(), "The Green Pineapple") {
+					t.Error("details template rendered hard-coded sample property content")
+				}
+				for _, image := range []string{`src="/images/1.jpg"`, `src="/images/2.jpg"`, `src="/images/3.jpg"`, `src="/images/4.jpg"`} {
+					if !strings.Contains(output.String(), image) {
+						t.Errorf("photo viewer is missing local photo %s", image)
+					}
+				}
 			}
 			if test.path == "templates/property/listings.html" {
+				if !strings.Contains(output.String(), "API data updated 2026-12-22T06:31:18Z") {
+					t.Error("listing page omitted the API data timestamp")
+				}
 				mainClose := strings.Index(output.String(), "</main>")
 				modalStart := strings.Index(output.String(), `<div class="filter-modal-backdrop"`)
 				if mainClose < 0 || modalStart < mainClose {
@@ -320,16 +352,31 @@ func TestBuildPropertyDetailsPageDataUsesAPIFieldsAndLocalGallery(t *testing.T) 
 			},
 		},
 		Property: travel.ListingProperty{
-			PropertyName: "Demo Hotel",
-			PropertyType: "Hotel",
-			FeatureImage: "dummy-api-image",
-			Price:        205.0,
-			ReviewScore:  8.5,
-			StarRating:   4,
-			PetFriendly:  &petFriendly,
-			EcoFriendly:  &ecoFriendly,
-			TopAmenities: []string{"Internet", "Parking"},
-			Counts:       travel.ListingCounts{Bedroom: 2, Bathroom: 2, Reviews: 370, Occupancy: 3},
+			PropertyName:     "Demo Hotel",
+			PropertyType:     "Hotel",
+			FeatureImage:     "dummy-api-image",
+			LicenseNumber:    "LIC-123",
+			IsNew:            true,
+			Subtitle:         "2 Bedroom Hotel in Fisherman's Wharf, San Francisco",
+			ShortDescription: "A welcoming hotel by the waterfront.",
+			Description:      "First partner paragraph.\n\nSecond partner paragraph.",
+			RoomType:         "Hotel room",
+			RoomSize:         440,
+			UpdatedAt:        "2026-12-22T00:00:00+00:00",
+			Price:            205.0,
+			ReviewScore:      8.5,
+			StarRating:       4,
+			PetFriendly:      &petFriendly,
+			EcoFriendly:      &ecoFriendly,
+			TopAmenities:     []string{"Internet", "Parking"},
+			AmenityGroups:    []travel.ListingAmenityGroup{{Category: "Internet", Items: []travel.ListingAmenity{{ID: "7", Name: "Wi-Fi"}}}},
+			Beds:             []travel.ListingBed{{BedType: "Queen", Quantity: 1}},
+			Facilities:       []travel.ListingFacility{{Category: "Bathroom", Items: []string{"Shower"}}},
+			Policies: []travel.ListingPolicy{
+				{Title: "Pet policy", Details: "Pets are permitted.", Allowed: &petFriendly},
+				{Title: "Quiet hours", Details: "Quiet hours apply.", Allowed: &ecoFriendly},
+			},
+			Counts: travel.ListingCounts{Bedroom: 2, Bathroom: 2, Reviews: 370, Occupancy: 3},
 		},
 		Partner: travel.ListingPartner{
 			Name: "Booking.com",
@@ -346,8 +393,22 @@ func TestBuildPropertyDetailsPageDataUsesAPIFieldsAndLocalGallery(t *testing.T) 
 	if data.NightlyPrice != "$205" || data.SevenNightPrice != "$1,435" {
 		t.Fatalf("price data = %q / %q", data.NightlyPrice, data.SevenNightPrice)
 	}
-	if !data.PetFriendly || !data.HasPetPolicy || data.EcoFriendly || !data.HasEcoPolicy {
-		t.Fatalf("policy data = %#v", data)
+	if got := strings.Join(data.PropertyFeatures, ", "); got != "Pets allowed, Not marked eco-friendly" {
+		t.Fatalf("property feature data = %q", got)
+	}
+	if data.Subtitle != "2 Bedroom Hotel in Fisherman's Wharf, San Francisco" ||
+		data.ShortDescription != "A welcoming hotel by the waterfront." ||
+		strings.Join(data.Description, "|") != "First partner paragraph.|Second partner paragraph." {
+		t.Fatalf("description data = %#v", data)
+	}
+	if data.LicenseNumber != "LIC-123" || data.RoomType != "Hotel room" || data.RoomSize != "440" ||
+		data.UpdatedAt != "2026-12-22T00:00:00+00:00" || !data.IsNew || !data.HasRoomInfo {
+		t.Fatalf("property detail data = %#v", data)
+	}
+	if len(data.AmenityGroups) != 1 || data.AmenityGroups[0].Items[0].Name != "Wi-Fi" ||
+		len(data.Beds) != 1 || len(data.Facilities) != 1 || len(data.Policies) != 2 ||
+		data.Policies[0].AllowedText != "Allowed" || data.Policies[1].AllowedText != "Not allowed" {
+		t.Fatalf("grouped property detail data = %#v", data)
 	}
 	if data.PartnerName != "Booking.com" || data.PartnerURL != "https://www.booking.com/hotel/example" {
 		t.Fatalf("partner data = %#v", data)

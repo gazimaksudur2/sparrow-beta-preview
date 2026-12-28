@@ -305,6 +305,7 @@ func TestGetListingsForwardsFiltersAndStringCursor(t *testing.T) {
 			"Result": map[string]any{
 				"Count":         41,
 				"AverageRating": 8.23,
+				"UpdatedAt":     "2026-12-22T06:31:18Z",
 				"NextCursor":    "CAT-DEMO-NEXT-3",
 				"Items": []map[string]any{{
 					"ID": "CAT-DEMO-WHARF-0001",
@@ -341,7 +342,8 @@ func TestGetListingsForwardsFiltersAndStringCursor(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if response.Result.Count != 41 || response.Result.NextCursor != "CAT-DEMO-NEXT-3" {
+	if response.Result.Count != 41 || response.Result.NextCursor != "CAT-DEMO-NEXT-3" ||
+		response.Result.UpdatedAt != "2026-12-22T06:31:18Z" {
 		t.Fatalf("result metadata = %#v", response.Result)
 	}
 	listings := response.Result.Listings()
@@ -362,8 +364,22 @@ func TestListingDetailsUsesCategoryAPIBase(t *testing.T) {
 		_ = json.NewEncoder(w).Encode(map[string]any{
 			"ID": "CAT-DEMO-WHARF-0001",
 			"Property": map[string]any{
-				"PropertyName": "Demo Fishermans Wharf Hotel",
-				"Price":        205,
+				"PropertyName":     "Demo Fishermans Wharf Hotel",
+				"PropertySlug":     "demo-fishermans-wharf-hotel",
+				"PropertyTypeID":   1,
+				"PropertyType":     "Hotel",
+				"LicenseNumber":    "DEMO-LIC-020020",
+				"IsNew":            false,
+				"Subtitle":         "2 Bedroom Hotel in Fisherman's Wharf, San Francisco",
+				"ShortDescription": "A welcoming hotel by the waterfront.",
+				"Description":      "Partner description.",
+				"RoomType":         "Hotel room",
+				"RoomSize":         440,
+				"Price":            205,
+				"Beds":             []map[string]any{{"BedType": "Queen", "Quantity": 1}},
+				"AmenityGroups":    []map[string]any{{"Category": "Internet", "Items": []map[string]any{{"ID": "7", "Name": "Internet"}}}},
+				"Facilities":       []map[string]any{{"Category": "Bathroom", "Items": []string{"Shower"}}},
+				"Policies":         []map[string]any{{"PolicyType": "Pets", "Title": "Pet policy", "Details": "Pets are not allowed.", "Allowed": false}},
 			},
 		})
 	})
@@ -378,6 +394,18 @@ func TestListingDetailsUsesCategoryAPIBase(t *testing.T) {
 	}
 	if listing.DisplayTitle() != "Demo Fishermans Wharf Hotel" || listing.Property.Price != float64(205) {
 		t.Fatalf("listing = %#v", listing)
+	}
+	property := listing.Property
+	if property.PropertySlug != "demo-fishermans-wharf-hotel" ||
+		property.LicenseNumber != "DEMO-LIC-020020" ||
+		property.Subtitle != "2 Bedroom Hotel in Fisherman's Wharf, San Francisco" ||
+		property.ShortDescription != "A welcoming hotel by the waterfront." ||
+		property.Description != "Partner description." || property.RoomType != "Hotel room" ||
+		property.RoomSize != 440 || len(property.Beds) != 1 || property.Beds[0].BedType != "Queen" ||
+		len(property.AmenityGroups) != 1 || property.AmenityGroups[0].Items[0].Name != "Internet" ||
+		len(property.Facilities) != 1 || property.Facilities[0].Items[0] != "Shower" ||
+		len(property.Policies) != 1 || property.Policies[0].Allowed == nil || *property.Policies[0].Allowed {
+		t.Fatalf("decoded API property fields = %#v", property)
 	}
 }
 

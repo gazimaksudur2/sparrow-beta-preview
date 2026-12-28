@@ -8,7 +8,12 @@
     <section class="listing-page-heading">
       <div>
         <h1>{{if .Destination}}{{.Destination}} Vacation Rentals{{else}}Vacation Rentals{{end}}</h1>
-        {{if not .PromptLocation}}<p>{{.Count}} stays found{{if gt .AverageRating 0.0}} <span aria-hidden="true">·</span> Average rating {{printf "%.1f" .AverageRating}}{{end}}</p>{{end}}
+        {{if not .PromptLocation}}
+        <p>
+          {{.Count}} stays found{{if gt .AverageRating 0.0}} <span aria-hidden="true">·</span> Average rating {{printf "%.1f" .AverageRating}}{{end}}
+          {{if .UpdatedAt}} <span class="listing-updated-at">API data updated {{.UpdatedAt}}</span>{{end}}
+        </p>
+        {{end}}
       </div>
     </section>
 

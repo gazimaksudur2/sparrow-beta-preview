@@ -94,14 +94,14 @@ type CategoryResponse struct {
 
 // CategoryResult holds listing results; TravelAPI returns nested Items.
 type CategoryResult struct {
-	Count         int         `json:"Count"`
-	AverageRating float64     `json:"AverageRating,omitempty"`
-	UpdatedAt     interface{} `json:"UpdatedAt,omitempty"`
-	NextCursor    string      `json:"NextCursor,omitempty"`
-	Items         []Listing   `json:"Items"`
-	Properties    []Listing   `json:"Properties"`
-	List          []Listing   `json:"List"`
-	Activities    []Listing   `json:"Activities"`
+	Count         int       `json:"Count"`
+	AverageRating float64   `json:"AverageRating,omitempty"`
+	UpdatedAt     string    `json:"UpdatedAt,omitempty"`
+	NextCursor    string    `json:"NextCursor,omitempty"`
+	Items         []Listing `json:"Items"`
+	Properties    []Listing `json:"Properties"`
+	List          []Listing `json:"List"`
+	Activities    []Listing `json:"Activities"`
 }
 
 // Listing matches a Result.Items entry (Property / Partner / GeoInfo nested).
@@ -165,31 +165,67 @@ type GeoCategory struct {
 
 // ListingProperty is the nested Property object on category items.
 type ListingProperty struct {
-	PropertyName       string            `json:"PropertyName"`
-	PropertySlug       string            `json:"PropertySlug"`
-	PropertyTypeID     int               `json:"PropertyTypeID"`
-	PropertyType       string            `json:"PropertyType"`
-	FeatureImage       string            `json:"FeatureImage"`
-	Price              interface{}       `json:"Price"`
-	CachePrice         interface{}       `json:"CachePrice"`
-	ReviewScore        interface{}       `json:"ReviewScore"`
-	StarRating         interface{}       `json:"StarRating"`
-	RoomSize           float64           `json:"RoomSize"`
-	TopAmenities       []string          `json:"TopAmenities"`
-	TopListedAmenities []ListingAmenity  `json:"TopListedAmenities"`
-	Amenities          map[string]string `json:"Amenities"`
-	EcoFriendly        *bool             `json:"EcoFriendly"`
-	IsEcoFriendly      *bool             `json:"IsEcoFriendly"`
-	PetFriendly        *bool             `json:"PetFriendly"`
-	IsPetFriendly      *bool             `json:"IsPetFriendly"`
-	UpdatedAt          string            `json:"UpdatedAt"`
-	Counts             ListingCounts     `json:"Counts"`
+	PropertyName       string                `json:"PropertyName"`
+	PropertySlug       string                `json:"PropertySlug"`
+	PropertyTypeID     int                   `json:"PropertyTypeID"`
+	PropertyType       string                `json:"PropertyType"`
+	LicenseNumber      string                `json:"LicenseNumber"`
+	IsNew              bool                  `json:"IsNew"`
+	Subtitle           string                `json:"Subtitle"`
+	ShortDescription   string                `json:"ShortDescription"`
+	Description        string                `json:"Description"`
+	RoomType           string                `json:"RoomType"`
+	FeatureImage       string                `json:"FeatureImage"`
+	Price              interface{}           `json:"Price"`
+	CachePrice         interface{}           `json:"CachePrice"`
+	ReviewScore        interface{}           `json:"ReviewScore"`
+	StarRating         interface{}           `json:"StarRating"`
+	RoomSize           float64               `json:"RoomSize"`
+	Beds               []ListingBed          `json:"Beds"`
+	AmenityGroups      []ListingAmenityGroup `json:"AmenityGroups"`
+	Facilities         []ListingFacility     `json:"Facilities"`
+	Policies           []ListingPolicy       `json:"Policies"`
+	TopAmenities       []string              `json:"TopAmenities"`
+	TopListedAmenities []ListingAmenity      `json:"TopListedAmenities"`
+	Amenities          map[string]string     `json:"Amenities"`
+	EcoFriendly        *bool                 `json:"EcoFriendly"`
+	IsEcoFriendly      *bool                 `json:"IsEcoFriendly"`
+	PetFriendly        *bool                 `json:"PetFriendly"`
+	IsPetFriendly      *bool                 `json:"IsPetFriendly"`
+	UpdatedAt          string                `json:"UpdatedAt"`
+	Counts             ListingCounts         `json:"Counts"`
 }
 
 // ListingAmenity is one named amenity in TopListedAmenities.
 type ListingAmenity struct {
 	ID   string `json:"ID"`
 	Name string `json:"Name"`
+}
+
+// ListingBed is a bed type and quantity provided by the listing API.
+type ListingBed struct {
+	BedType  string `json:"BedType"`
+	Quantity int    `json:"Quantity"`
+}
+
+// ListingAmenityGroup groups linked amenities by their API category.
+type ListingAmenityGroup struct {
+	Category string           `json:"Category"`
+	Items    []ListingAmenity `json:"Items"`
+}
+
+// ListingFacility groups detailed facility descriptions by category.
+type ListingFacility struct {
+	Category string   `json:"Category"`
+	Items    []string `json:"Items"`
+}
+
+// ListingPolicy is a partner-provided property policy.
+type ListingPolicy struct {
+	PolicyType string `json:"PolicyType"`
+	Title      string `json:"Title"`
+	Details    string `json:"Details"`
+	Allowed    *bool  `json:"Allowed"`
 }
 
 // ListingCounts holds bedroom/bathroom/review counts.

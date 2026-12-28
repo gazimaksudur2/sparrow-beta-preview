@@ -4,48 +4,100 @@
       <div>
         <h1>{{.HeadingTitle}}</h1>
         <div class="detail-heading-meta">
-          <div class="detail-review-row">
-            {{if .Stars}}<span class="detail-stars" aria-label="{{len .Stars}} star property">{{range .Stars}}<img alt="" aria-hidden="true" src="/static/img/starSVG.svg">{{end}}</span>{{end}}
-            {{if .HasReviewScore}}<span class="detail-score">{{.ReviewScore}}</span>{{end}}
-            {{if gt .ReviewCount 0}}<span class="detail-review-count">{{.ReviewCountText}}</span>{{end}}
-          </div>
+          {{if .IsNew}}<span class="detail-new-label">New</span>{{end}}
+          {{if .Stars}}<span class="detail-stars" aria-label="{{len .Stars}} star property">{{range .Stars}}<img alt="" aria-hidden="true" src="/static/img/starSVG.svg">{{end}}</span>{{end}}
+          {{if .HasReviewScore}}<span class="detail-score">{{.ReviewScore}}</span>{{end}}
+          {{if gt .ReviewCount 0}}<span class="detail-review-count">{{.ReviewCountText}}</span>{{end}}
           {{if .Attributes}}<div class="detail-highlights">{{range .Attributes}}<span>{{.}}</span>{{end}}</div>{{end}}
         </div>
       </div>
       <a class="back-link" href="{{.BackURL}}">Back to results</a>
     </section>
-    <section aria-label="Property photos" class="detail-gallery">
+    <section aria-label="Property photos" class="detail-gallery" id="property-gallery">
       <img alt="{{.Title}} photo 1" class="detail-gallery-main" src="{{index .Images 0}}">
       <div class="detail-gallery-side">
         {{range $index, $image := .Images}}{{if $index}}<img alt="Additional photo of {{$.Title}}" src="{{$image}}">{{end}}{{end}}
       </div>
+      <button class="detail-gallery-more" data-open-photo-viewer type="button">View more photos</button>
     </section>
+    <dialog aria-label="Property photos" class="detail-photo-dialog" id="property-photo-viewer">
+      <button aria-label="Close photos" class="detail-photo-dialog-close" data-close-photo-viewer type="button">×</button>
+      <div class="detail-photo-dialog-images">
+        {{range .Images}}<img alt="Photo of {{$.Title}}" src="{{.}}">{{end}}
+      </div>
+    </dialog>
     <div class="detail-content-grid">
       <section class="detail-information">
         <section class="detail-description" aria-labelledby="detail-description-title">
-          <h2 id="detail-description-title">Property description</h2>
+          <h2 id="detail-description-title">{{if .Subtitle}}{{.Subtitle}}{{else}}Property description{{end}}</h2>
           <div class="detail-description-copy" id="detail-description-copy">
-            <h3>3 Bedroom House in Pupukea, Haleiwa</h3>
-            <p>Situated in Haleiwa in the O'ahu region, The Green Pineapple Main House home features a patio. The accommodation is 6 km from the Banzai Pipeline and has free WiFi throughout the property. The holiday home includes 3 bedrooms, 2 bathrooms with a shower, a seating area, and a kitchen with a dishwasher. Polynesian Cultural Center is 24 km from The Green Pineapple Main House home. The nearest airport is Honolulu International Airport, 54 km from the accommodation.</p>
-            <p>The Green Pineapple Main House home is located in Haleiwa.</p>
-            <p>This 3 Bedrooms House is suitable for tourists and travelers. It has several amenities that would guarantee your comfort. These amenities include: Internet, Security/Safety, Bedding/Linens, and several others. This is a good star rated property. Coming to Haleiwa and needing a place to stay? Be it for work or for leisure, consider staying at this House for your next visit, you will surely love it.</p>
-            <p>You can check the reviews and description of this 3 Bedrooms House if you want to learn more about this place in Haleiwa. These details are authentic, as they are provided by our partner, booking.com.</p>
-            <p>This The Green Pineapple Main House home in Haleiwa is well equipped and has all facilities that have been listed below. Please note that these details were shared to us by booking.com for the listed “The Green Pineapple Main House home”. We solely rely on their shared details and are regarded as “accurate”. If you have any concerns about the information or accuracy describing this House, please let us know.</p>
+            {{if .ShortDescription}}<p>{{.ShortDescription}}</p>{{end}}
+            {{range .Description}}<p>{{.}}</p>{{end}}
           </div>
-          <button class="detail-description-toggle" type="button" aria-expanded="false" aria-controls="detail-description-copy" hidden>Show more</button>
+          {{if or .ShortDescription .Description}}<button class="detail-description-toggle" type="button" aria-expanded="false" aria-controls="detail-description-copy" hidden>Show more</button>{{end}}
+          {{if .UpdatedAt}}<p class="detail-updated-at">Listing updated {{.UpdatedAt}}</p>{{end}}
         </section>
-        {{if .Amenities}}<section class="detail-section"><h2>Popular amenities</h2><ul class="detail-amenities">{{range .Amenities}}<li>{{.}}</li>{{end}}</ul></section>{{end}}
-        {{if or .HasPetPolicy .HasEcoPolicy}}<section class="detail-section"><h2>Property policies</h2><ul class="detail-amenities">
-          {{if .HasPetPolicy}}<li>{{if .PetFriendly}}Pet friendly{{else}}Pets not allowed{{end}}</li>{{end}}
-          {{if .HasEcoPolicy}}<li>{{if .EcoFriendly}}Eco friendly{{else}}Not marked eco friendly{{end}}</li>{{end}}
-        </ul></section>{{end}}
+        {{if .Amenities}}<section class="detail-section"><h2>Amenities</h2><ul class="detail-amenities">{{range .Amenities}}<li>{{.}}</li>{{end}}</ul></section>{{end}}
+        {{if .AmenityGroups}}
+        <section class="detail-overview-card">
+          <h2>Facility overview</h2>
+          <div class="detail-facility-groups">
+            {{range .AmenityGroups}}
+            <section class="detail-facility-group">
+              <h3>{{.Category}}</h3>
+              <ul>{{range .Items}}<li>{{.Name}}</li>{{end}}</ul>
+            </section>
+            {{end}}
+          </div>
+        </section>
+        {{end}}
+        {{if or .Policies .LicenseNumber .PropertyFeatures}}
+        <section class="detail-overview-card">
+          <h2>Policies</h2>
+          {{if .PropertyFeatures}}<ul class="detail-policy-list">{{range .PropertyFeatures}}<li><span>{{.}}</span></li>{{end}}</ul>{{end}}
+          {{if .Policies}}<ul class="detail-policy-list">
+            {{range .Policies}}
+            <li>
+              {{if .Title}}<strong>{{.Title}}</strong>{{end}}
+              {{if .Details}}<span>{{.Details}}</span>{{end}}
+              {{if .AllowedText}}<span>{{.AllowedText}}</span>{{end}}
+            </li>
+            {{end}}
+          </ul>{{end}}
+          {{if .LicenseNumber}}<p class="detail-license"><strong>License number:</strong> {{.LicenseNumber}}</p>{{end}}
+        </section>
+        {{end}}
+        {{if .HasRoomInfo}}
+        <section class="detail-section detail-room-arrangement">
+          <h2>Room arrangement</h2>
+          <div class="detail-room-table">
+            <div class="detail-room-column">
+              <h3>Room info</h3>
+              {{if .RoomType}}<p><strong>Room type:</strong> {{.RoomType}}</p>{{end}}
+              {{if .RoomSize}}<p><strong>Room size:</strong> {{.RoomSize}}</p>{{end}}
+              {{if .Beds}}<ul>{{range .Beds}}<li>{{.Quantity}} {{.BedType}} bed{{if ne .Quantity 1}}s{{end}}</li>{{end}}</ul>{{end}}
+            </div>
+            {{if .Facilities}}<div class="detail-room-column detail-room-facilities">
+              <h3>Facilities</h3>
+              <div class="detail-facility-groups">
+                {{range .Facilities}}
+                <section class="detail-facility-group">
+                  <h4>{{.Category}}</h4>
+                  <ul>{{range .Items}}<li>{{.}}</li>{{end}}</ul>
+                </section>
+                {{end}}
+              </div>
+            </div>{{end}}
+          </div>
+        </section>
+        {{end}}
       </section>
       <aside class="detail-booking-card">
         <p class="detail-booking-label">Partner price</p>
         {{if .NightlyPrice}}<p class="detail-nightly-price">{{.NightlyPrice}} <span>/night</span></p>{{end}}
         {{if .SevenNightPrice}}<p class="detail-seven-night-price">7 nights - {{.SevenNightPrice}}</p>{{end}}
         {{if .PartnerName}}<p class="detail-partner-name">Offered by {{.PartnerName}}</p>{{end}}
-        <a class="property-button detail-deal-button" href="{{.PartnerURL}}" rel="nofollow noopener" target="_blank">View deal</a>
+        {{if .PartnerURL}}<a class="property-button detail-deal-button" href="{{.PartnerURL}}" rel="nofollow noopener" target="_blank">View deal</a>{{end}}
         <p class="detail-booking-note">Final price and availability are confirmed by the booking partner.</p>
       </aside>
     </div>

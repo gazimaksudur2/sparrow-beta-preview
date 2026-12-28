@@ -69,6 +69,7 @@ type propertyListingPageData struct {
 	PropertyTypes     []pageFilterOption
 	Count             int
 	AverageRating     float64
+	UpdatedAt         string
 	Cards             template.HTML
 	HasCards          bool
 	HasNextPage       bool
@@ -81,28 +82,44 @@ type propertyListingPageData struct {
 }
 
 type propertyDetailsPageData struct {
-	ID              string
-	Title           string
-	HeadingTitle    string
-	PageTitle       string
-	Breadcrumb      []string
-	Images          []string
-	Stars           []int
-	HasReviewScore  bool
-	ReviewScore     string
-	ReviewCount     int
-	ReviewCountText string
-	Attributes      []string
-	Amenities       []string
-	NightlyPrice    string
-	SevenNightPrice string
-	PartnerName     string
-	PartnerURL      string
-	PetFriendly     bool
-	HasPetPolicy    bool
-	EcoFriendly     bool
-	HasEcoPolicy    bool
-	BackURL         string
+	ID               string
+	Title            string
+	HeadingTitle     string
+	PageTitle        string
+	Subtitle         string
+	Breadcrumb       []string
+	Images           []string
+	Stars            []int
+	IsNew            bool
+	HasReviewScore   bool
+	ReviewScore      string
+	ReviewCount      int
+	ReviewCountText  string
+	Attributes       []string
+	Amenities        []string
+	PropertyFeatures []string
+	AmenityGroups    []travel.ListingAmenityGroup
+	Description      []string
+	ShortDescription string
+	LicenseNumber    string
+	RoomType         string
+	RoomSize         string
+	UpdatedAt        string
+	Beds             []travel.ListingBed
+	Facilities       []travel.ListingFacility
+	Policies         []propertyPolicyData
+	HasRoomInfo      bool
+	NightlyPrice     string
+	SevenNightPrice  string
+	PartnerName      string
+	PartnerURL       string
+	BackURL          string
+}
+
+type propertyPolicyData struct {
+	Title       string
+	Details     string
+	AllowedText string
 }
 
 var listingAmenityOptions = []pageFilterOption{
@@ -192,6 +209,7 @@ func (c *PropertyListingController) Get() {
 
 	data.Count = category.Result.Count
 	data.AverageRating = category.Result.AverageRating
+	data.UpdatedAt = category.Result.UpdatedAt
 	data.Cards = template.HTML(cards)
 	data.HasCards = len(listings) > 0
 	if next := strings.TrimSpace(category.Result.NextCursor); next != "" {
@@ -523,6 +541,7 @@ func buildPropertyDetailsPageData(listing *travel.Listing, destination string) p
 	if listing == nil {
 		return propertyDetailsPageData{}
 	}
+	property := listing.Property
 	title := listing.DisplayTitle()
 	propertyType := listing.DisplayType()
 	location := strings.TrimSpace(listing.GeoInfo.City)
@@ -543,13 +562,55 @@ func buildPropertyDetailsPageData(listing *travel.Listing, destination string) p
 	reviewCount := listing.DisplayReviewCount()
 	nightlyPrice, sevenNightPrice := listing.DisplayPriceBreakdown(7)
 	partner := listing.DisplayPartner()
-	petFriendly, hasPetPolicy := listing.Property.PetFriendly, listing.Property.PetFriendly != nil
-	if !hasPetPolicy && listing.Property.IsPetFriendly != nil {
-		petFriendly, hasPetPolicy = listing.Property.IsPetFriendly, true
+	shortDescription := strings.TrimSpace(property.ShortDescription)
+	description := splitPropertyDescription(property.Description)
+	if shortDescription != "" && strings.TrimSpace(property.Description) == shortDescription {
+		shortDescription = ""
 	}
-	ecoFriendly, hasEcoPolicy := listing.Property.EcoFriendly, listing.Property.EcoFriendly != nil
-	if !hasEcoPolicy && listing.Property.IsEcoFriendly != nil {
-		ecoFriendly, hasEcoPolicy = listing.Property.IsEcoFriendly, true
+	policies := make([]propertyPolicyData, 0, len(property.Policies))
+	for _, policy := range property.Policies {
+		title := strings.TrimSpace(policy.Title)
+		if title == "" {
+			title = strings.TrimSpace(policy.PolicyType)
+		}
+		if title == "" && strings.TrimSpace(policy.Details) == "" && policy.Allowed == nil {
+			continue
+		}
+		display := propertyPolicyData{
+			Title:   title,
+			Details: strings.TrimSpace(policy.Details),
+		}
+		if policy.Allowed != nil {
+			if *policy.Allowed {
+				display.AllowedText = "Allowed"
+			} else {
+				display.AllowedText = "Not allowed"
+			}
+		}
+		policies = append(policies, display)
+	}
+	propertyFeatures := make([]string, 0, 2)
+	petFriendly := property.PetFriendly
+	if petFriendly == nil {
+		petFriendly = property.IsPetFriendly
+	}
+	if petFriendly != nil {
+		if *petFriendly {
+			propertyFeatures = append(propertyFeatures, "Pets allowed")
+		} else {
+			propertyFeatures = append(propertyFeatures, "Pets not allowed")
+		}
+	}
+	ecoFriendly := property.EcoFriendly
+	if ecoFriendly == nil {
+		ecoFriendly = property.IsEcoFriendly
+	}
+	if ecoFriendly != nil {
+		if *ecoFriendly {
+			propertyFeatures = append(propertyFeatures, "Eco-friendly")
+		} else {
+			propertyFeatures = append(propertyFeatures, "Not marked eco-friendly")
+		}
 	}
 	backURL := "/refine"
 	if destination = strings.TrimSpace(destination); destination != "" {
@@ -561,29 +622,57 @@ func buildPropertyDetailsPageData(listing *travel.Listing, destination string) p
 		stars[i] = i
 	}
 	return propertyDetailsPageData{
-		ID:              listing.DisplayID(),
-		Title:           title,
-		HeadingTitle:    headingTitle,
-		PageTitle:       headingTitle + " | Sparrow",
-		Breadcrumb:      listing.DisplayBreadcrumb(),
-		Images:          []string{"/images/1.jpg", "/images/2.jpg", "/images/3.jpg", "/images/4.jpg"},
-		Stars:           stars,
-		HasReviewScore:  hasScore,
-		ReviewScore:     reviewScore,
-		ReviewCount:     reviewCount,
-		ReviewCountText: reviewCountLabel(reviewCount),
-		Attributes:      listingAttributes(listing.Property.Counts),
-		Amenities:       listing.DisplayAmenities(),
-		NightlyPrice:    nightlyPrice,
-		SevenNightPrice: sevenNightPrice,
-		PartnerName:     partner.Name,
-		PartnerURL:      listing.DisplayURL(),
-		PetFriendly:     petFriendly != nil && *petFriendly,
-		HasPetPolicy:    hasPetPolicy,
-		EcoFriendly:     ecoFriendly != nil && *ecoFriendly,
-		HasEcoPolicy:    hasEcoPolicy,
-		BackURL:         backURL,
+		ID:               listing.DisplayID(),
+		Title:            title,
+		HeadingTitle:     headingTitle,
+		PageTitle:        headingTitle + " | Sparrow",
+		Subtitle:         strings.TrimSpace(property.Subtitle),
+		Breadcrumb:       listing.DisplayBreadcrumb(),
+		Images:           []string{"/images/1.jpg", "/images/2.jpg", "/images/3.jpg", "/images/4.jpg"},
+		Stars:            stars,
+		IsNew:            property.IsNew,
+		HasReviewScore:   hasScore,
+		ReviewScore:      reviewScore,
+		ReviewCount:      reviewCount,
+		ReviewCountText:  reviewCountLabel(reviewCount),
+		Attributes:       listingAttributes(property.Counts),
+		Amenities:        listing.DisplayAmenities(),
+		AmenityGroups:    property.AmenityGroups,
+		Description:      description,
+		ShortDescription: shortDescription,
+		LicenseNumber:    strings.TrimSpace(property.LicenseNumber),
+		RoomType:         strings.TrimSpace(property.RoomType),
+		Beds:             property.Beds,
+		Facilities:       property.Facilities,
+		Policies:         policies,
+		HasRoomInfo:      strings.TrimSpace(property.RoomType) != "" || len(property.Beds) > 0 || len(property.Facilities) > 0 || formatRoomSize(property.RoomSize) != "",
+		PropertyFeatures: propertyFeatures,
+		RoomSize:         formatRoomSize(property.RoomSize),
+		UpdatedAt:        strings.TrimSpace(property.UpdatedAt),
+		NightlyPrice:     nightlyPrice,
+		SevenNightPrice:  sevenNightPrice,
+		PartnerName:      partner.Name,
+		PartnerURL:       listing.DisplayURL(),
+		BackURL:          backURL,
 	}
+}
+
+func formatRoomSize(size float64) string {
+	if size <= 0 || math.IsNaN(size) || math.IsInf(size, 0) {
+		return ""
+	}
+	return strconv.FormatFloat(size, 'f', -1, 64)
+}
+
+func splitPropertyDescription(description string) []string {
+	paragraphs := strings.Split(strings.ReplaceAll(description, "\r\n", "\n"), "\n\n")
+	result := make([]string, 0, len(paragraphs))
+	for _, paragraph := range paragraphs {
+		if paragraph = strings.TrimSpace(paragraph); paragraph != "" {
+			result = append(result, paragraph)
+		}
+	}
+	return result
 }
 
 func propertyHeadingTitle(title, propertyType, location string) string {
@@ -695,17 +784,17 @@ func propertyPageDocumentAssets(data any) (string, string, []string, []string, e
 	case propertyListingPageData:
 		return page.PageTitle, "property-page listing-page", []string{
 				"/static/css/home-overrides.css?v=13",
-				"/static/css/property-pages.css?v=5",
+				"/static/css/property-pages.css?v=6",
 			}, []string{
 				"/static/js/home-interactions.js?v=9",
 				"/static/js/property-listings.js?v=2",
 			}, nil
 	case propertyDetailsPageData:
 		return page.PageTitle, "property-page", []string{
-				"/static/css/property-pages.css?v=6",
+				"/static/css/property-pages.css?v=7",
 			}, []string{
 				"/static/js/home-interactions.js?v=9",
-				"/static/js/property-details.js?v=1",
+				"/static/js/property-details.js?v=2",
 			}, nil
 	default:
 		return "", "", nil, nil, fmt.Errorf("unsupported local property page data %T", data)
