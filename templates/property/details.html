@@ -36,7 +36,6 @@
             {{range .Description}}<p>{{.}}</p>{{end}}
           </div>
           {{if or .ShortDescription .Description}}<button class="detail-description-toggle" type="button" aria-expanded="false" aria-controls="detail-description-copy" hidden>Show more</button>{{end}}
-          {{if .UpdatedAt}}<p class="detail-updated-at">Listing updated {{.UpdatedAt}}</p>{{end}}
         </section>
         {{if .Amenities}}<section class="detail-section"><h2>Amenities</h2><ul class="detail-amenities">{{range .Amenities}}<li>{{.}}</li>{{end}}</ul></section>{{end}}
         {{if .AmenityGroups}}
