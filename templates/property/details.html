@@ -1,5 +1,7 @@
 <main class="property-page-main property-details-main">
     <div class="property-breadcrumbs"><a href="/">Home</a><span aria-hidden="true">›</span><a href="{{.BackURL}}">Stays</a>{{range .Breadcrumb}}<span aria-hidden="true">›</span><span>{{.}}</span>{{end}}</div>
+    <div class="detail-page-layout">
+      <div class="detail-primary-content">
     <section class="detail-heading">
       <div>
         <h1>{{.HeadingTitle}}</h1>
@@ -26,7 +28,6 @@
         {{range .Images}}<img alt="Photo of {{$.Title}}" src="{{.}}">{{end}}
       </div>
     </dialog>
-    <div class="detail-content-grid">
       <section class="detail-information">
         <section class="detail-description" aria-labelledby="detail-description-title">
           <h2 id="detail-description-title">{{if .Subtitle}}{{.Subtitle}}{{else}}Property description{{end}}</h2>
@@ -92,6 +93,7 @@
         </section>
         {{end}}
       </section>
+      </div>
       <aside class="detail-booking-sidebar">
         <section class="detail-booking-card" aria-labelledby="availability-card-title">
           <h2 id="availability-card-title">{{.AvailabilityTitle}}</h2>

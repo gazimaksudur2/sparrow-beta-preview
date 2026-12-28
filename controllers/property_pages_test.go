@@ -301,11 +301,16 @@ func TestLocalPropertyTemplatesRender(t *testing.T) {
 				t.Fatalf("rendered page missing %q", test.want)
 			}
 			if test.path == "templates/property/details.html" {
+				layoutIndex := strings.Index(output.String(), `class="detail-page-layout"`)
+				primaryIndex := strings.Index(output.String(), `class="detail-primary-content"`)
 				titleIndex := strings.Index(output.String(), "<h1>Demo Hotel | Hotel in San Francisco</h1>")
 				metadataIndex := strings.Index(output.String(), `class="detail-heading-meta"`)
 				galleryIndex := strings.Index(output.String(), `class="detail-gallery"`)
-				if titleIndex < 0 || metadataIndex <= titleIndex || galleryIndex <= metadataIndex {
-					t.Fatal("property title and metadata must render above the photo gallery")
+				primaryEnd := strings.Index(output.String(), "</div>\n      <aside class=\"detail-booking-sidebar\">")
+				if layoutIndex < 0 || primaryIndex <= layoutIndex ||
+					titleIndex <= primaryIndex || metadataIndex <= titleIndex ||
+					galleryIndex <= metadataIndex || primaryEnd <= galleryIndex {
+					t.Fatal("title, gallery, and details must share the main column beside the availability sidebar")
 				}
 				for _, value := range []string{
 					"8.5", "12 reviews", "3 Bedrooms", "2 Bathrooms", "6 Guests",
