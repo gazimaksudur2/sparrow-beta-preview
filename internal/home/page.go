@@ -246,7 +246,7 @@ func loadTilesTemplate() (*template.Template, error) {
 	if err != nil {
 		return nil, err
 	}
-	path := filepath.Join(root, "templates", "home", "property_tiles.tpl")
+	path := filepath.Join(root, "templates", "partials", "property_tiles.tpl")
 	tilesTemplate, err := template.ParseFiles(path)
 	if err != nil {
 		return nil, fmt.Errorf("parse property tiles template %q: %w", path, err)
@@ -405,7 +405,7 @@ func RepoRoot() (string, error) {
 	}
 	dir := wd
 	for i := 0; i < 6; i++ {
-		if _, err := os.Stat(filepath.Join(dir, "templates", "home", "property_tiles.tpl")); err == nil {
+		if _, err := os.Stat(filepath.Join(dir, "templates", "partials", "property_tiles.tpl")); err == nil {
 			return dir, nil
 		}
 		parent := filepath.Dir(dir)
@@ -414,5 +414,5 @@ func RepoRoot() (string, error) {
 		}
 		dir = parent
 	}
-	return "", fmt.Errorf("find repository root containing templates/home/property_tiles.tpl from %q", wd)
+	return "", fmt.Errorf("find repository root containing templates/partials/property_tiles.tpl from %q", wd)
 }
