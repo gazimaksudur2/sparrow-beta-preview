@@ -42,7 +42,7 @@ func TestParseListingFiltersBuildsCategoryQuery(t *testing.T) {
 	query := filters.apiQuery()
 	for key, want := range map[string]string{
 		"items":         "1",
-		"limit":         "20",
+		"limit":         "9",
 		"guests":        "3",
 		"min_price":     "100.5",
 		"max_price":     "250",
@@ -75,6 +75,16 @@ func TestParseListingFiltersBuildsCategoryQuery(t *testing.T) {
 	}
 	if !page.Amenities[5].Selected || !page.PropertyTypes[0].Selected || !page.PropertyTypes[6].Selected {
 		t.Fatal("selected amenity or property type was not preserved")
+	}
+	loadMoreURL, err := url.Parse(listingPageURL(filters, "CAT-NEXT-3", true))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if loadMoreURL.Path != "/refine" || loadMoreURL.Query().Get("load_more") != "1" ||
+		loadMoreURL.Query().Get("cursor") != "CAT-NEXT-3" ||
+		loadMoreURL.Query().Get("search") != "San Francisco" ||
+		loadMoreURL.Query().Get("amenities") != "10,15" {
+		t.Errorf("load more URL lost cursor or filters: %s", loadMoreURL)
 	}
 }
 
@@ -246,6 +256,9 @@ func TestLocalPropertyTemplatesRender(t *testing.T) {
 				HasCards:    true,
 				Count:       1,
 				UpdatedAt:   "2026-12-22T06:31:18Z",
+				HasNextPage: true,
+				NextPageURL: "/refine?search=San+Francisco&cursor=CAT-NEXT-2",
+				LoadMoreURL: "/refine?cursor=CAT-NEXT-2&load_more=1&search=San+Francisco",
 			},
 			want: `<article class="test-card">Local card</article>`,
 		},
@@ -337,6 +350,15 @@ func TestLocalPropertyTemplatesRender(t *testing.T) {
 			if test.path == "templates/property/listings.html" {
 				if !strings.Contains(output.String(), "API data updated 2026-12-22T06:31:18Z") {
 					t.Error("listing page omitted the API data timestamp")
+				}
+				if !strings.Contains(output.String(), `id="listing-load-more"`) ||
+					!strings.Contains(output.String(), `data-load-more-url=`) ||
+					!strings.Contains(output.String(), `cursor=CAT-NEXT-2`) ||
+					!strings.Contains(output.String(), `load_more=1`) ||
+					!strings.Contains(output.String(), `data-load-more-loading hidden`) ||
+					!strings.Contains(output.String(), `class="listing-loading-spinner"`) ||
+					!strings.Contains(output.String(), `id="property-listing-cards"`) {
+					t.Error("listing page omitted cursor-driven lazy-load controls or loading UI")
 				}
 				mainClose := strings.Index(output.String(), "</main>")
 				modalStart := strings.Index(output.String(), `<div class="filter-modal-backdrop"`)

@@ -26,7 +26,7 @@ import (
 
 const (
 	propertyPageTimeout  = 20 * time.Second
-	propertyPageSize     = 20
+	propertyPageSize     = 9
 	propertyShellTimeout = 5 * time.Second
 )
 
@@ -74,6 +74,7 @@ type propertyListingPageData struct {
 	HasCards          bool
 	HasNextPage       bool
 	NextPageURL       string
+	LoadMoreURL       string
 	ClearFiltersURL   string
 	HasDateRange      bool
 	HasPriceFilter    bool
@@ -163,6 +164,10 @@ func (c *PropertyListingController) Get() {
 		writePageError(&c.Controller, http.StatusBadRequest, err.Error())
 		return
 	}
+	if c.GetString("load_more") == "1" {
+		c.loadMore(filters)
+		return
+	}
 	if target := listingCanonicalRedirect(c.Ctx.Request.URL.Path, c.Ctx.Request.URL.RawQuery, c.Ctx.Request.URL.Query(), filters); target != "" {
 		c.Redirect(target, http.StatusMovedPermanently)
 		return
@@ -216,15 +221,79 @@ func (c *PropertyListingController) Get() {
 	data.Cards = template.HTML(cards)
 	data.HasCards = len(listings) > 0
 	if next := strings.TrimSpace(category.Result.NextCursor); next != "" {
-		nextQuery := filters.pageQuery()
-		nextQuery.Set("cursor", next)
-		data.NextPageURL = (&url.URL{Path: "/refine", RawQuery: encodeListingQuery(nextQuery)}).String()
+		data.NextPageURL = listingPageURL(filters, next, false)
+		data.LoadMoreURL = listingPageURL(filters, next, true)
 		data.HasNextPage = true
 	}
 	if err := renderLocalPropertyPage(&c.Controller, "templates/property/listings.html", data, http.StatusOK); err != nil {
 		log.Printf("[property-listings] render error: %v", err)
 		writePageError(&c.Controller, http.StatusInternalServerError, "Could not render property listings.")
 	}
+}
+
+func (c *PropertyListingController) loadMore(filters listingFilters) {
+	if filters.destination == "" || filters.cursor == "" {
+		c.loadMoreError(http.StatusBadRequest, "A destination and cursor are required to load more listings.")
+		return
+	}
+	app := services.Get()
+	if app == nil || app.Travel == nil {
+		c.loadMoreError(http.StatusServiceUnavailable, "Property search is unavailable.")
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(c.Ctx.Request.Context(), propertyPageTimeout)
+	defer cancel()
+
+	category, err := app.Travel.GetListings(ctx, filters.destination, filters.apiQuery())
+	if err != nil {
+		log.Printf("[property-listings] load more destination=%q cursor=%q: %v", filters.destination, filters.cursor, err)
+		c.loadMoreError(http.StatusBadGateway, "Could not load more listings.")
+		return
+	}
+	listings := category.Result.Listings()
+	if len(listings) > propertyPageSize {
+		listings = listings[:propertyPageSize]
+	}
+	cards, err := home.RenderCards(home.TilesComponent{
+		Keyword:            filters.destination,
+		TilesBlockID:       "property-listings",
+		TilesComponentType: "property",
+		LinkToDetails:      true,
+	}, listings)
+	if err != nil {
+		log.Printf("[property-listings] render more cards destination=%q: %v", filters.destination, err)
+		c.loadMoreError(http.StatusInternalServerError, "Could not render more listings.")
+		return
+	}
+
+	nextPageURL := ""
+	if next := strings.TrimSpace(category.Result.NextCursor); next != "" {
+		nextPageURL = listingPageURL(filters, next, true)
+	}
+	c.Ctx.Output.Header("Content-Type", "application/json; charset=utf-8")
+	c.Ctx.Output.SetStatus(http.StatusOK)
+	c.Data["json"] = map[string]string{
+		"cards":       cards,
+		"nextPageURL": nextPageURL,
+	}
+	_ = c.ServeJSON()
+}
+
+func (c *PropertyListingController) loadMoreError(status int, message string) {
+	c.Ctx.Output.Header("Content-Type", "application/json; charset=utf-8")
+	c.Ctx.Output.SetStatus(status)
+	c.Data["json"] = map[string]string{"error": message}
+	_ = c.ServeJSON()
+}
+
+func listingPageURL(filters listingFilters, cursor string, loadMore bool) string {
+	query := filters.pageQuery()
+	query.Set("cursor", cursor)
+	if loadMore {
+		query.Set("load_more", "1")
+	}
+	return (&url.URL{Path: "/refine", RawQuery: query.Encode()}).String()
 }
 
 // Get serves one local property detail page using the listing API ID.
@@ -808,10 +877,10 @@ func propertyPageDocumentAssets(data any) (string, string, []string, []string, e
 	case propertyListingPageData:
 		return page.PageTitle, "property-page listing-page", []string{
 				"/static/css/home-overrides.css?v=13",
-				"/static/css/property-pages.css?v=7",
+				"/static/css/property-pages.css?v=9",
 			}, []string{
 				"/static/js/home-interactions.js?v=9",
-				"/static/js/property-listings.js?v=2",
+				"/static/js/property-listings.js?v=4",
 			}, nil
 	case propertyDetailsPageData:
 		return page.PageTitle, "property-page", []string{
