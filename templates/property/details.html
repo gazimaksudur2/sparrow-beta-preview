@@ -92,13 +92,35 @@
         </section>
         {{end}}
       </section>
-      <aside class="detail-booking-card">
-        <p class="detail-booking-label">Partner price</p>
-        {{if .NightlyPrice}}<p class="detail-nightly-price">{{.NightlyPrice}} <span>/night</span></p>{{end}}
-        {{if .SevenNightPrice}}<p class="detail-seven-night-price">7 nights - {{.SevenNightPrice}}</p>{{end}}
-        {{if .PartnerName}}<p class="detail-partner-name">Offered by {{.PartnerName}}</p>{{end}}
-        {{if .PartnerURL}}<a class="property-button detail-deal-button" href="{{.PartnerURL}}" rel="nofollow noopener" target="_blank">View deal</a>{{end}}
-        <p class="detail-booking-note">Final price and availability are confirmed by the booking partner.</p>
+      <aside class="detail-booking-sidebar">
+        <section class="detail-booking-card" aria-labelledby="availability-card-title">
+          <h2 id="availability-card-title">{{.AvailabilityTitle}}</h2>
+          {{if .NightlyPrice}}
+          <p class="detail-booking-label">Nightly rates from</p>
+          <p class="detail-nightly-price">{{.NightlyPrice}}</p>
+          <p class="detail-price-currency">USD per night</p>
+          {{else}}
+          <p class="detail-booking-label">Check the partner for current nightly rates.</p>
+          {{end}}
+          {{if or .NightlyPrice .SevenNightPrice}}
+          <details class="detail-price-details">
+            <summary>Price Details</summary>
+            <dl>
+              {{if .NightlyPrice}}<div><dt>Nightly rate</dt><dd>{{.NightlyPrice}}</dd></div>{{end}}
+              {{if .SevenNightPrice}}<div><dt>7-night estimate</dt><dd>{{.SevenNightPrice}}</dd></div>{{end}}
+            </dl>
+            <p>Prices are shown in USD. Final pricing and availability are confirmed by the partner.</p>
+          </details>
+          {{end}}
+          {{if .PartnerURL}}<a class="property-button detail-deal-button" href="{{.PartnerURL}}" rel="nofollow noopener" target="_blank">Check Availability</a>{{end}}
+          {{if .PartnerName}}<p class="detail-partner-name">You will be redirected to <strong>{{.PartnerName}}</strong>.</p>{{end}}
+          <p class="detail-booking-note">Rates and availability are provided by the booking partner.</p>
+        </section>
+        {{if .NearbyURL}}
+        <section class="detail-nearby-card">
+          <p>Not the right fit? Check out other properties in <a href="{{.NearbyURL}}">{{.NearbyLocation}}</a>.</p>
+        </section>
+        {{end}}
       </aside>
     </div>
 </main>

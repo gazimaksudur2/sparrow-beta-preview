@@ -774,7 +774,9 @@ body.property-page {
 }
 
 .detail-content-grid {
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+  align-items: start;
+  gap: 30px;
 }
 
 .detail-information {
@@ -783,20 +785,128 @@ body.property-page {
   background: transparent;
 }
 
+.detail-booking-sidebar {
+  position: sticky;
+  top: 20px;
+  display: grid;
+  gap: 14px;
+}
+
 .detail-booking-card {
   position: static;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 20px;
+  display: grid;
+  gap: 15px;
+  padding: 24px;
+  box-shadow: 0 8px 24px rgba(16, 24, 40, 0.12);
 }
 
 .detail-booking-card > * {
   margin: 0;
 }
 
+.detail-booking-card h2 {
+  color: #202b38;
+  font-size: 17px;
+  text-align: center;
+}
+
+.detail-booking-card .detail-booking-label {
+  margin: 2px 0 -10px;
+  text-align: center;
+}
+
+.detail-booking-card .detail-nightly-price {
+  color: #943BA6;
+  font-size: 25px;
+  text-align: center;
+}
+
+.detail-price-currency {
+  color: #667085;
+  font-size: 11px;
+  text-align: center;
+}
+
+.detail-price-details {
+  color: #475467;
+  font-size: 13px;
+  text-align: center;
+}
+
+.detail-price-details summary {
+  display: inline-block;
+  color: #475467;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.detail-price-details dl {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  text-align: left;
+}
+
+.detail-price-details dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.detail-price-details dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.detail-price-details > p {
+  margin: 10px 0 0;
+  color: #667085;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
 .detail-deal-button {
-  width: auto;
+  width: 100%;
+  min-height: 48px;
+  font-size: 16px;
+  text-transform: none;
+}
+
+.detail-partner-name {
+  color: #667085;
+  font-size: 12px;
+  font-weight: 400;
+  text-align: center;
+}
+
+.detail-partner-name strong {
+  color: #344054;
+}
+
+.detail-booking-note {
+  color: #667085;
+  font-size: 11px;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.detail-nearby-card {
+  padding: 15px;
+  border: 1px solid #dce7ed;
+  border-radius: 9px;
+  background: #fff;
+  color: #475467;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.detail-nearby-card p {
+  margin: 0;
+}
+
+.detail-nearby-card a {
+  color: #344054;
+  text-decoration: underline;
 }
 
 .detail-description h2 {
@@ -907,6 +1017,16 @@ body.property-page {
   border-left: 1px solid #e2e8ee;
 }
 
+@media (max-width: 900px) {
+  .detail-content-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .detail-booking-sidebar {
+    position: static;
+  }
+}
+
 @media (max-width: 720px) {
   .detail-room-table {
     grid-template-columns: 1fr;
@@ -915,15 +1035,6 @@ body.property-page {
   .detail-room-facilities {
     border-top: 1px solid #e2e8ee;
     border-left: 0;
-  }
-
-  .detail-booking-card {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .detail-deal-button {
-    width: 100%;
   }
 
   .detail-photo-dialog-images {

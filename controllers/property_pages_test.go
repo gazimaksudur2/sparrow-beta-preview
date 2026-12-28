@@ -269,13 +269,20 @@ func TestLocalPropertyTemplatesRender(t *testing.T) {
 				AmenityGroups: []travel.ListingAmenityGroup{
 					{Category: "Internet", Items: []travel.ListingAmenity{{Name: "Wi-Fi"}}},
 				},
-				Policies:      []propertyPolicyData{{Title: "Pet policy", Details: "Pets are permitted."}},
-				LicenseNumber: "LIC-123",
-				HasRoomInfo:   true,
-				RoomType:      "Hotel room",
-				Beds:          []travel.ListingBed{{BedType: "Queen", Quantity: 1}},
-				Facilities:    []travel.ListingFacility{{Category: "Bathroom", Items: []string{"Shower"}}},
-				BackURL:       "/refine?search=San+Francisco",
+				Policies:          []propertyPolicyData{{Title: "Pet policy", Details: "Pets are permitted."}},
+				LicenseNumber:     "LIC-123",
+				HasRoomInfo:       true,
+				RoomType:          "Hotel room",
+				Beds:              []travel.ListingBed{{BedType: "Queen", Quantity: 1}},
+				Facilities:        []travel.ListingFacility{{Category: "Bathroom", Items: []string{"Shower"}}},
+				BackURL:           "/refine?search=San+Francisco",
+				AvailabilityTitle: "Check Hotel Availability",
+				NightlyPrice:      "$205",
+				SevenNightPrice:   "$1,435",
+				PartnerName:       "Booking.com",
+				PartnerURL:        "https://www.booking.com/hotel/example",
+				NearbyLocation:    "San Francisco",
+				NearbyURL:         "/refine?search=San+Francisco",
 			},
 			want: "2 Bedroom Hotel in Fisherman&#39;s Wharf, San Francisco",
 		},
@@ -306,6 +313,8 @@ func TestLocalPropertyTemplatesRender(t *testing.T) {
 					"Facility overview", "Wi-Fi", "Pet policy", "Pets are permitted.", "LIC-123",
 					"Room arrangement", "Hotel room", "Queen bed", "Shower",
 					"data-open-photo-viewer", `id="property-photo-viewer"`,
+					"Check Hotel Availability", "Nightly rates from", "$205", "USD per night", "Price Details",
+					"$1,435", "Check Availability", "Booking.com", "Not the right fit?",
 				} {
 					if !strings.Contains(output.String(), value) {
 						t.Errorf("rendered details page missing metadata %q", value)
@@ -392,6 +401,11 @@ func TestBuildPropertyDetailsPageDataUsesAPIFieldsAndLocalGallery(t *testing.T) 
 	}
 	if data.NightlyPrice != "$205" || data.SevenNightPrice != "$1,435" {
 		t.Fatalf("price data = %q / %q", data.NightlyPrice, data.SevenNightPrice)
+	}
+	if data.AvailabilityTitle != "Check Hotel Availability" ||
+		data.NearbyLocation != "San Francisco" ||
+		data.NearbyURL != "/refine?search=San+Francisco" {
+		t.Fatalf("availability sidebar data = %#v", data)
 	}
 	if got := strings.Join(data.PropertyFeatures, ", "); got != "Pets allowed, Not marked eco-friendly" {
 		t.Fatalf("property feature data = %q", got)

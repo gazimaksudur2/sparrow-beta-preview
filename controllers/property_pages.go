@@ -82,38 +82,41 @@ type propertyListingPageData struct {
 }
 
 type propertyDetailsPageData struct {
-	ID               string
-	Title            string
-	HeadingTitle     string
-	PageTitle        string
-	Subtitle         string
-	Breadcrumb       []string
-	Images           []string
-	Stars            []int
-	IsNew            bool
-	HasReviewScore   bool
-	ReviewScore      string
-	ReviewCount      int
-	ReviewCountText  string
-	Attributes       []string
-	Amenities        []string
-	PropertyFeatures []string
-	AmenityGroups    []travel.ListingAmenityGroup
-	Description      []string
-	ShortDescription string
-	LicenseNumber    string
-	RoomType         string
-	RoomSize         string
-	UpdatedAt        string
-	Beds             []travel.ListingBed
-	Facilities       []travel.ListingFacility
-	Policies         []propertyPolicyData
-	HasRoomInfo      bool
-	NightlyPrice     string
-	SevenNightPrice  string
-	PartnerName      string
-	PartnerURL       string
-	BackURL          string
+	ID                string
+	Title             string
+	HeadingTitle      string
+	PageTitle         string
+	Subtitle          string
+	Breadcrumb        []string
+	Images            []string
+	Stars             []int
+	IsNew             bool
+	HasReviewScore    bool
+	ReviewScore       string
+	ReviewCount       int
+	ReviewCountText   string
+	Attributes        []string
+	Amenities         []string
+	PropertyFeatures  []string
+	AmenityGroups     []travel.ListingAmenityGroup
+	Description       []string
+	ShortDescription  string
+	LicenseNumber     string
+	RoomType          string
+	RoomSize          string
+	UpdatedAt         string
+	Beds              []travel.ListingBed
+	Facilities        []travel.ListingFacility
+	Policies          []propertyPolicyData
+	HasRoomInfo       bool
+	NightlyPrice      string
+	SevenNightPrice   string
+	AvailabilityTitle string
+	PartnerName       string
+	PartnerURL        string
+	NearbyLocation    string
+	NearbyURL         string
+	BackURL           string
 }
 
 type propertyPolicyData struct {
@@ -617,43 +620,64 @@ func buildPropertyDetailsPageData(listing *travel.Listing, destination string) p
 		query := url.Values{"search": {destination}}
 		backURL += "?" + query.Encode()
 	}
+	nearbyLocation := strings.TrimSpace(listing.GeoInfo.City)
+	if len(listing.GeoInfo.Categories) > 0 {
+		if breadcrumb := listing.DisplayBreadcrumb(); len(breadcrumb) > 0 {
+			nearbyLocation = breadcrumb[len(breadcrumb)-1]
+		}
+	}
+	nearbyURL := ""
+	if nearbyLocation != "" {
+		nearbyURL = "/refine?" + url.Values{"search": {nearbyLocation}}.Encode()
+	}
+	availabilityTitle := "Check Availability"
+	if propertyType != "" {
+		availabilityTitle = "Check " + propertyType + " Availability"
+	}
+	partnerURL := strings.TrimSpace(listing.DisplayURL())
+	if partnerURL == "#" {
+		partnerURL = ""
+	}
 	stars := make([]int, listing.DisplayStars())
 	for i := range stars {
 		stars[i] = i
 	}
 	return propertyDetailsPageData{
-		ID:               listing.DisplayID(),
-		Title:            title,
-		HeadingTitle:     headingTitle,
-		PageTitle:        headingTitle + " | Sparrow",
-		Subtitle:         strings.TrimSpace(property.Subtitle),
-		Breadcrumb:       listing.DisplayBreadcrumb(),
-		Images:           []string{"/images/1.jpg", "/images/2.jpg", "/images/3.jpg", "/images/4.jpg"},
-		Stars:            stars,
-		IsNew:            property.IsNew,
-		HasReviewScore:   hasScore,
-		ReviewScore:      reviewScore,
-		ReviewCount:      reviewCount,
-		ReviewCountText:  reviewCountLabel(reviewCount),
-		Attributes:       listingAttributes(property.Counts),
-		Amenities:        listing.DisplayAmenities(),
-		AmenityGroups:    property.AmenityGroups,
-		Description:      description,
-		ShortDescription: shortDescription,
-		LicenseNumber:    strings.TrimSpace(property.LicenseNumber),
-		RoomType:         strings.TrimSpace(property.RoomType),
-		Beds:             property.Beds,
-		Facilities:       property.Facilities,
-		Policies:         policies,
-		HasRoomInfo:      strings.TrimSpace(property.RoomType) != "" || len(property.Beds) > 0 || len(property.Facilities) > 0 || formatRoomSize(property.RoomSize) != "",
-		PropertyFeatures: propertyFeatures,
-		RoomSize:         formatRoomSize(property.RoomSize),
-		UpdatedAt:        strings.TrimSpace(property.UpdatedAt),
-		NightlyPrice:     nightlyPrice,
-		SevenNightPrice:  sevenNightPrice,
-		PartnerName:      partner.Name,
-		PartnerURL:       listing.DisplayURL(),
-		BackURL:          backURL,
+		ID:                listing.DisplayID(),
+		Title:             title,
+		HeadingTitle:      headingTitle,
+		PageTitle:         headingTitle + " | Sparrow",
+		Subtitle:          strings.TrimSpace(property.Subtitle),
+		Breadcrumb:        listing.DisplayBreadcrumb(),
+		Images:            []string{"/images/1.jpg", "/images/2.jpg", "/images/3.jpg", "/images/4.jpg"},
+		Stars:             stars,
+		IsNew:             property.IsNew,
+		HasReviewScore:    hasScore,
+		ReviewScore:       reviewScore,
+		ReviewCount:       reviewCount,
+		ReviewCountText:   reviewCountLabel(reviewCount),
+		Attributes:        listingAttributes(property.Counts),
+		Amenities:         listing.DisplayAmenities(),
+		AmenityGroups:     property.AmenityGroups,
+		Description:       description,
+		ShortDescription:  shortDescription,
+		LicenseNumber:     strings.TrimSpace(property.LicenseNumber),
+		RoomType:          strings.TrimSpace(property.RoomType),
+		Beds:              property.Beds,
+		Facilities:        property.Facilities,
+		Policies:          policies,
+		HasRoomInfo:       strings.TrimSpace(property.RoomType) != "" || len(property.Beds) > 0 || len(property.Facilities) > 0 || formatRoomSize(property.RoomSize) != "",
+		PropertyFeatures:  propertyFeatures,
+		RoomSize:          formatRoomSize(property.RoomSize),
+		UpdatedAt:         strings.TrimSpace(property.UpdatedAt),
+		NightlyPrice:      nightlyPrice,
+		SevenNightPrice:   sevenNightPrice,
+		AvailabilityTitle: availabilityTitle,
+		PartnerName:       partner.Name,
+		PartnerURL:        partnerURL,
+		NearbyLocation:    nearbyLocation,
+		NearbyURL:         nearbyURL,
+		BackURL:           backURL,
 	}
 }
 
@@ -784,14 +808,14 @@ func propertyPageDocumentAssets(data any) (string, string, []string, []string, e
 	case propertyListingPageData:
 		return page.PageTitle, "property-page listing-page", []string{
 				"/static/css/home-overrides.css?v=13",
-				"/static/css/property-pages.css?v=6",
+				"/static/css/property-pages.css?v=7",
 			}, []string{
 				"/static/js/home-interactions.js?v=9",
 				"/static/js/property-listings.js?v=2",
 			}, nil
 	case propertyDetailsPageData:
 		return page.PageTitle, "property-page", []string{
-				"/static/css/property-pages.css?v=7",
+				"/static/css/property-pages.css?v=8",
 			}, []string{
 				"/static/js/home-interactions.js?v=9",
 				"/static/js/property-details.js?v=2",
