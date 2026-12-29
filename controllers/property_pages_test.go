@@ -86,6 +86,16 @@ func TestParseListingFiltersBuildsCategoryQuery(t *testing.T) {
 		loadMoreURL.Query().Get("amenities") != "10,15" {
 		t.Errorf("load more URL lost cursor or filters: %s", loadMoreURL)
 	}
+	initialURL, err := url.Parse(initialListingURL(filters))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if initialURL.Path != "/refine" || initialURL.Query().Get("initial") != "1" ||
+		initialURL.Query().Get("search") != "San Francisco" ||
+		initialURL.Query().Get("amenities") != "10,15" ||
+		initialURL.Query().Get("property_type") != "1-7" {
+		t.Errorf("initial listing URL lost filters: %s", initialURL)
+	}
 }
 
 func TestParseListingFiltersRejectsInvalidValues(t *testing.T) {
@@ -250,17 +260,11 @@ func TestLocalPropertyTemplatesRender(t *testing.T) {
 		{
 			path: "templates/property/listings.html",
 			data: propertyListingPageData{
-				Destination: "San Francisco",
-				Guests:      "2",
-				Cards:       template.HTML(`<article class="test-card">Local card</article>`),
-				HasCards:    true,
-				Count:       1,
-				UpdatedAt:   "2026-12-22T06:31:18Z",
-				HasNextPage: true,
-				NextPageURL: "/refine?search=San+Francisco&cursor=CAT-NEXT-2",
-				LoadMoreURL: "/refine?cursor=CAT-NEXT-2&load_more=1&search=San+Francisco",
+				Destination:    "San Francisco",
+				Guests:         "2",
+				InitialLoadURL: "/refine?initial=1&search=San+Francisco",
 			},
-			want: `<article class="test-card">Local card</article>`,
+			want: `data-listings-skeleton`,
 		},
 		{
 			path: "templates/property/details.html",
@@ -352,9 +356,9 @@ func TestLocalPropertyTemplatesRender(t *testing.T) {
 				// 	t.Error("listing page omitted the API data timestamp")
 				// }
 				if !strings.Contains(output.String(), `id="listing-load-more"`) ||
-					!strings.Contains(output.String(), `data-load-more-url=`) ||
-					!strings.Contains(output.String(), `cursor=CAT-NEXT-2`) ||
-					!strings.Contains(output.String(), `load_more=1`) ||
+					!strings.Contains(output.String(), `data-initial-load-url=`) ||
+					!strings.Contains(output.String(), `initial=1`) ||
+					!strings.Contains(output.String(), `class="listing-skeleton-card"`) ||
 					!strings.Contains(output.String(), `data-load-more-loading hidden`) ||
 					!strings.Contains(output.String(), `class="listing-loading-spinner"`) ||
 					!strings.Contains(output.String(), `id="property-listing-cards"`) {

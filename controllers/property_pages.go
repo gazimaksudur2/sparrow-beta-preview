@@ -70,11 +70,7 @@ type propertyListingPageData struct {
 	Count             int
 	AverageRating     float64
 	UpdatedAt         string
-	Cards             template.HTML
-	HasCards          bool
-	HasNextPage       bool
-	NextPageURL       string
-	LoadMoreURL       string
+	InitialLoadURL    string
 	ClearFiltersURL   string
 	HasDateRange      bool
 	HasPriceFilter    bool
@@ -168,6 +164,10 @@ func (c *PropertyListingController) Get() {
 		c.loadMore(filters)
 		return
 	}
+	if c.GetString("initial") == "1" {
+		c.loadInitial(filters)
+		return
+	}
 	if target := listingCanonicalRedirect(c.Ctx.Request.URL.Path, c.Ctx.Request.URL.RawQuery, c.Ctx.Request.URL.Query(), filters); target != "" {
 		c.Redirect(target, http.StatusMovedPermanently)
 		return
@@ -176,16 +176,23 @@ func (c *PropertyListingController) Get() {
 	data := buildListingPageData(filters)
 	if filters.destination == "" {
 		data.PromptLocation = true
-		if err := renderLocalPropertyPage(&c.Controller, "templates/property/listings.html", data, http.StatusOK); err != nil {
-			log.Printf("[property-listings] render error: %v", err)
-			writePageError(&c.Controller, http.StatusInternalServerError, "Could not render property listings.")
-		}
+	} else {
+		data.InitialLoadURL = initialListingURL(filters)
+	}
+	if err := renderLocalPropertyPage(&c.Controller, "templates/property/listings.html", data, http.StatusOK); err != nil {
+		log.Printf("[property-listings] render error: %v", err)
+		writePageError(&c.Controller, http.StatusInternalServerError, "Could not render property listings.")
+	}
+}
+
+func (c *PropertyListingController) loadInitial(filters listingFilters) {
+	if filters.destination == "" {
+		c.loadMoreError(http.StatusBadRequest, "A destination is required to load listings.")
 		return
 	}
-
 	app := services.Get()
 	if app == nil || app.Travel == nil {
-		writePageError(&c.Controller, http.StatusServiceUnavailable, "Property search is unavailable.")
+		c.loadMoreError(http.StatusServiceUnavailable, "Property search is unavailable.")
 		return
 	}
 
@@ -194,11 +201,10 @@ func (c *PropertyListingController) Get() {
 
 	category, err := app.Travel.GetListings(ctx, filters.destination, filters.apiQuery())
 	if err != nil {
-		log.Printf("[property-listings] destination=%q: %v", filters.destination, err)
-		writeServerError(&c.Controller, http.StatusBadGateway)
+		log.Printf("[property-listings] initial load destination=%q: %v", filters.destination, err)
+		c.loadMoreError(http.StatusBadGateway, "Could not load property listings.")
 		return
 	}
-
 	listings := category.Result.Listings()
 	if len(listings) > propertyPageSize {
 		listings = listings[:propertyPageSize]
@@ -210,25 +216,26 @@ func (c *PropertyListingController) Get() {
 		LinkToDetails:      true,
 	}, listings)
 	if err != nil {
-		log.Printf("[property-listings] render cards destination=%q: %v", filters.destination, err)
-		writeServerError(&c.Controller, http.StatusInternalServerError)
+		log.Printf("[property-listings] render initial cards destination=%q: %v", filters.destination, err)
+		c.loadMoreError(http.StatusInternalServerError, "Could not render property listings.")
 		return
 	}
 
-	data.Count = category.Result.Count
-	data.AverageRating = category.Result.AverageRating
-	data.UpdatedAt = category.Result.UpdatedAt
-	data.Cards = template.HTML(cards)
-	data.HasCards = len(listings) > 0
+	nextPageURL, loadMoreURL := "", ""
 	if next := strings.TrimSpace(category.Result.NextCursor); next != "" {
-		data.NextPageURL = listingPageURL(filters, next, false)
-		data.LoadMoreURL = listingPageURL(filters, next, true)
-		data.HasNextPage = true
+		nextPageURL = listingPageURL(filters, next, false)
+		loadMoreURL = listingPageURL(filters, next, true)
 	}
-	if err := renderLocalPropertyPage(&c.Controller, "templates/property/listings.html", data, http.StatusOK); err != nil {
-		log.Printf("[property-listings] render error: %v", err)
-		writePageError(&c.Controller, http.StatusInternalServerError, "Could not render property listings.")
+	c.Ctx.Output.Header("Content-Type", "application/json; charset=utf-8")
+	c.Ctx.Output.SetStatus(http.StatusOK)
+	c.Data["json"] = map[string]any{
+		"cards":         cards,
+		"count":         category.Result.Count,
+		"averageRating": category.Result.AverageRating,
+		"nextPageURL":   nextPageURL,
+		"loadMoreURL":   loadMoreURL,
 	}
+	_ = c.ServeJSON()
 }
 
 func (c *PropertyListingController) loadMore(filters listingFilters) {
@@ -293,6 +300,12 @@ func listingPageURL(filters listingFilters, cursor string, loadMore bool) string
 	if loadMore {
 		query.Set("load_more", "1")
 	}
+	return (&url.URL{Path: "/refine", RawQuery: query.Encode()}).String()
+}
+
+func initialListingURL(filters listingFilters) string {
+	query := filters.pageQuery()
+	query.Set("initial", "1")
 	return (&url.URL{Path: "/refine", RawQuery: query.Encode()}).String()
 }
 
@@ -877,10 +890,10 @@ func propertyPageDocumentAssets(data any) (string, string, []string, []string, e
 	case propertyListingPageData:
 		return page.PageTitle, "property-page listing-page", []string{
 				"/static/css/home-overrides.css?v=13",
-				"/static/css/property-pages.css?v=9",
+				"/static/css/property-pages.css?v=10",
 			}, []string{
 				"/static/js/home-interactions.js?v=9",
-				"/static/js/property-listings.js?v=4",
+				"/static/js/property-listings.js?v=5",
 			}, nil
 	case propertyDetailsPageData:
 		return page.PageTitle, "property-page", []string{

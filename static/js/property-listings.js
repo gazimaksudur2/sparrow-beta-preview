@@ -1,15 +1,101 @@
 (() => {
   "use strict";
 
+  const listingResults = document.querySelector(".listing-results");
   const loadMoreControl = document.querySelector("#listing-load-more");
   const listings = document.querySelector("#property-listing-cards");
+  const listingGrid = listings?.closest(".property-listing-grid");
+  const skeleton = listingResults?.querySelector("[data-listings-skeleton]");
+  const emptyState = listingResults?.querySelector("[data-listings-empty]");
+  const initialError = listingResults?.querySelector("[data-listings-error]");
+  const retryButton = listingResults?.querySelector("[data-listings-retry]");
+  const summary = document.querySelector("[data-listing-summary]");
   const loadMoreButton = loadMoreControl?.querySelector("[data-load-more-button]");
   const loadingIndicator = loadMoreControl?.querySelector("[data-load-more-loading]");
   const loadMoreStatus = loadMoreControl?.querySelector("[data-load-more-status]");
 
+  let observer;
+  const seenURLs = new Set();
+
+  async function loadInitialListings() {
+    const requestURL = listingResults?.dataset.initialLoadUrl;
+    if (
+      !requestURL ||
+      !listings ||
+      !listingGrid ||
+      !skeleton ||
+      !emptyState ||
+      !initialError ||
+      !retryButton ||
+      !loadMoreControl ||
+      !loadMoreButton
+    ) {
+      return;
+    }
+
+    retryButton.disabled = true;
+    initialError.hidden = true;
+    listingGrid.hidden = false;
+    listingGrid.setAttribute("aria-busy", "true");
+    skeleton.hidden = false;
+    emptyState.hidden = true;
+
+    try {
+      const response = await fetch(requestURL, {
+        headers: { Accept: "application/json" },
+      });
+      if (!response.ok) {
+        const failure = await response.json();
+        throw new Error(failure.error || `Listing request failed with status ${response.status}`);
+      }
+      const page = await response.json();
+      if (
+        typeof page.cards !== "string" ||
+        typeof page.nextPageURL !== "string" ||
+        typeof page.loadMoreURL !== "string" ||
+        !Number.isFinite(page.count) ||
+        !Number.isFinite(page.averageRating)
+      ) {
+        throw new Error("Listing response has an invalid shape");
+      }
+
+      const fragmentTemplate = document.createElement("template");
+      fragmentTemplate.innerHTML = page.cards;
+      listings.replaceChildren(fragmentTemplate.content);
+      skeleton.hidden = true;
+      listingGrid.setAttribute("aria-busy", "false");
+      listings.hidden = !page.cards.trim();
+      emptyState.hidden = Boolean(page.cards.trim());
+      if (summary) {
+        summary.textContent = `${page.count} stays found${
+          page.averageRating > 0 ? ` · Average rating ${page.averageRating.toFixed(1)}` : ""
+        }`;
+      }
+
+      loadMoreControl.dataset.loadMoreUrl = page.loadMoreURL;
+      loadMoreButton.href = page.nextPageURL || "#";
+      loadMoreButton.hidden = !page.loadMoreURL;
+      loadMoreControl.hidden = !page.loadMoreURL;
+      if (page.loadMoreURL) {
+        seenURLs.add(page.loadMoreURL);
+        observer?.observe(loadMoreControl);
+      }
+    } catch (error) {
+      console.error("[property-listings] Could not load initial stays:", error);
+      listingGrid.hidden = true;
+      listingGrid.setAttribute("aria-busy", "false");
+      skeleton.hidden = true;
+      initialError.hidden = false;
+      if (summary) {
+        summary.textContent = "Could not load stays.";
+      }
+    } finally {
+      retryButton.disabled = false;
+    }
+  }
+
   if (loadMoreControl && listings && loadMoreButton && loadingIndicator && loadMoreStatus) {
     let loading = false;
-    const seenURLs = new Set([loadMoreControl.dataset.loadMoreUrl]);
 
     async function loadMore() {
       const requestURL = loadMoreControl.dataset.loadMoreUrl;
@@ -22,7 +108,7 @@
       loadMoreControl.setAttribute("aria-busy", "true");
       loadMoreButton.hidden = true;
       loadingIndicator.hidden = false;
-      loadMoreStatus.textContent = "Loading more stays...";
+      // loadMoreStatus.textContent = "Loading more stays...";
 
       try {
         const response = await fetch(requestURL, {
@@ -85,15 +171,18 @@
       loadMore();
     });
 
-    let observer;
     if ("IntersectionObserver" in window) {
       observer = new IntersectionObserver((entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
           loadMore();
         }
       }, { rootMargin: "300px 0px" });
-      observer.observe(loadMoreControl);
     }
+  }
+
+  retryButton?.addEventListener("click", loadInitialListings);
+  if (listingResults) {
+    loadInitialListings();
   }
 
   const backdrop = document.querySelector("#listing-filter-modal");

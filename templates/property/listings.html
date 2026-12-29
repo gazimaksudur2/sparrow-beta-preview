@@ -9,8 +9,10 @@
       <div>
         <h1>{{if .Destination}}{{.Destination}} Vacation Rentals{{else}}Vacation Rentals{{end}}</h1>
         {{if not .PromptLocation}}
-        <p>
+        <p aria-live="polite" data-listing-summary>
+          {{if .InitialLoadURL}}Finding stays...{{else}}
           {{.Count}} stays found{{if gt .AverageRating 0.0}} <span aria-hidden="true">·</span> Average rating {{printf "%.1f" .AverageRating}}{{end}}
+          {{end}}
         </p>
         {{end}}
       </div>
@@ -27,22 +29,36 @@
 
     {{if .PromptLocation}}
     <div class="empty-listings"><h3>Choose a destination</h3><p>Enter a destination in the search form to see available properties.</p></div>
-    {{else if .HasCards}}
-    <section class="listing-results" aria-label="Property listings">
-      <div class="pres__tiles-container property-listing-grid"><div class="pres__row-container" id="property-listing-cards">{{.Cards}}</div></div>
-      {{if .HasNextPage}}
-      <div class="pagination-control" data-load-more-url="{{.LoadMoreURL}}" id="listing-load-more">
-        <a class="property-button" href="{{.NextPageURL}}" data-load-more-button>Show more stays</a>
+    {{else}}
+    <section class="listing-results" aria-label="Property listings" data-initial-load-url="{{.InitialLoadURL}}">
+      <div class="pres__tiles-container property-listing-grid" aria-busy="true">
+        <div class="pres__row-container listing-skeleton-grid" aria-hidden="true" data-listings-skeleton>
+          <div class="listing-skeleton-card"><div class="listing-skeleton-image"></div><div class="listing-skeleton-line"></div><div class="listing-skeleton-line short"></div></div>
+          <div class="listing-skeleton-card"><div class="listing-skeleton-image"></div><div class="listing-skeleton-line"></div><div class="listing-skeleton-line short"></div></div>
+          <div class="listing-skeleton-card"><div class="listing-skeleton-image"></div><div class="listing-skeleton-line"></div><div class="listing-skeleton-line short"></div></div>
+          <div class="listing-skeleton-card"><div class="listing-skeleton-image"></div><div class="listing-skeleton-line"></div><div class="listing-skeleton-line short"></div></div>
+          <div class="listing-skeleton-card"><div class="listing-skeleton-image"></div><div class="listing-skeleton-line"></div><div class="listing-skeleton-line short"></div></div>
+          <div class="listing-skeleton-card"><div class="listing-skeleton-image"></div><div class="listing-skeleton-line"></div><div class="listing-skeleton-line short"></div></div>
+          <div class="listing-skeleton-card"><div class="listing-skeleton-image"></div><div class="listing-skeleton-line"></div><div class="listing-skeleton-line short"></div></div>
+          <div class="listing-skeleton-card"><div class="listing-skeleton-image"></div><div class="listing-skeleton-line"></div><div class="listing-skeleton-line short"></div></div>
+          <div class="listing-skeleton-card"><div class="listing-skeleton-image"></div><div class="listing-skeleton-line"></div><div class="listing-skeleton-line short"></div></div>
+        </div>
+        <div class="pres__row-container" id="property-listing-cards" hidden></div>
+      </div>
+      <div class="empty-listings" data-listings-empty hidden><h3>No stays match these filters</h3><p>Try adjusting your price range or removing a filter.</p></div>
+      <div class="listing-initial-error" data-listings-error hidden role="alert">
+        <p>Could not load property listings.</p>
+        <button class="property-button" data-listings-retry type="button">Try again</button>
+      </div>
+      <div class="pagination-control" id="listing-load-more" hidden>
+        <a class="property-button" href="#" data-load-more-button hidden>Show more stays</a>
         <div aria-hidden="true" class="listing-loading-state" data-load-more-loading hidden>
           <span class="listing-loading-spinner"></span>
           <span>Loading more stays...</span>
         </div>
         <p aria-live="polite" class="listing-load-more-status" data-load-more-status></p>
       </div>
-      {{end}}
     </section>
-    {{else}}
-    <div class="empty-listings"><h3>No stays match these filters</h3><p>Try adjusting your price range or removing a filter.</p></div>
     {{end}}
 </main>
 
