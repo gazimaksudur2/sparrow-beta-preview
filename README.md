@@ -82,7 +82,7 @@ TravelAPI calls always send `Accept: application/json`, `Origin`, and `X-Api-Key
 | Request path | Behavior |
 |--------------|----------|
 | `/` | CDN header + upstream home body (property tile content is cleared and re-rendered from `templates/partials/property_tiles.tpl` using each block's `tiles_component` metadata) + CDN footer. Loads `/static/css/home-overrides.css`. |
-| `/refine?search=...&dateStart=YYYY-MM-DD&dateEnd=YYYY-MM-DD&pax=2` | Complete local listing page from `templates/property/listings.html`; applies supported API filters and renders cards using `templates/partials/property_tiles.tpl`. Dates are retained in the URL but do not filter availability. |
+| `/refine?search=...&dateStart=YYYY-MM-DD&dateEnd=YYYY-MM-DD&pax=2` | Complete local listing page from `templates/property/listings.html`; applies supported API filters and renders cards using `templates/partials/property_tiles.tpl`. Dates are retained in the URL but do not filter availability. Property-detail location breadcrumbs can add `location_slug` and `location_id` to browse that exact API category; filters and pagination preserve both. |
 | `/property/:id?destination=...` | Complete local property details page from `templates/property/details.html`; retrieves one listing by the category API's listing ID. `/property-listings` and `/property-details/:id` remain compatibility aliases. |
 | `/:slug` or `/:section/:slug` | For eligible paths, the last segment selects the CDN page fragment `{slug}.json`, combined with the header and footer |
 

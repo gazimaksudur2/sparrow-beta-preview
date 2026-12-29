@@ -111,6 +111,9 @@ func TestParseListingFiltersRejectsInvalidValues(t *testing.T) {
 		{"invalid boolean", url.Values{"pet_friendly": {"yes"}}},
 		{"duplicate amenities", url.Values{"amenities": {"10", "10"}}},
 		{"bad property type", url.Values{"property_type": {"1-x"}}},
+		{"bad location slug", url.Values{"search": {"Istanbul"}, "location_slug": {"turkey/../istanbul"}, "location_id": {"123"}}},
+		{"missing location ID", url.Values{"search": {"Istanbul"}, "location_slug": {"turkey/istanbul"}}},
+		{"location ID without slug", url.Values{"search": {"Istanbul"}, "location_id": {"123"}}},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -118,6 +121,35 @@ func TestParseListingFiltersRejectsInvalidValues(t *testing.T) {
 				t.Fatal("expected invalid filter error")
 			}
 		})
+	}
+}
+
+func TestLocationSlugFiltersStayOnTheAPICategory(t *testing.T) {
+	filters, err := parseListingFilters(url.Values{
+		"search":        {"Istanbul"},
+		"pax":           {"2"},
+		"location_slug": {"turkey/istanbul"},
+		"location_id":   {"123"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	query := filters.pageQuery()
+	if query.Get("location_slug") != "turkey/istanbul" || query.Get("location_id") != "123" {
+		t.Fatalf("page query lost category location: %v", query)
+	}
+	for _, pageURL := range []string{
+		listingPageURL(filters, "NEXT-1", true),
+		initialListingURL(filters),
+	} {
+		parsed, err := url.Parse(pageURL)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if parsed.Query().Get("location_slug") != "turkey/istanbul" ||
+			parsed.Query().Get("location_id") != "123" {
+			t.Errorf("listing URL lost category location: %s", pageURL)
+		}
 	}
 }
 
@@ -262,6 +294,8 @@ func TestLocalPropertyTemplatesRender(t *testing.T) {
 			data: propertyListingPageData{
 				Destination:    "San Francisco",
 				Guests:         "2",
+				LocationSlug:   "usa/california/san-francisco",
+				LocationID:     "178305",
 				InitialLoadURL: "/refine?initial=1&search=San+Francisco",
 			},
 			want: `data-listings-skeleton`,
@@ -286,9 +320,13 @@ func TestLocalPropertyTemplatesRender(t *testing.T) {
 				AmenityGroups: []travel.ListingAmenityGroup{
 					{Category: "Internet", Items: []travel.ListingAmenity{{Name: "Wi-Fi"}}},
 				},
-				Policies:          []propertyPolicyData{{Title: "Pet policy", Details: "Pets are permitted."}},
-				LicenseNumber:     "LIC-123",
-				HasRoomInfo:       true,
+				Policies:      []propertyPolicyData{{Title: "Pet policy", Details: "Pets are permitted."}},
+				LicenseNumber: "LIC-123",
+				HasRoomInfo:   true,
+				Breadcrumb: []propertyBreadcrumbItem{
+					{Name: "Istanbul", URL: "/refine?search=Istanbul&pax=2&location_slug=turkey%2Fistanbul&location_id=331"},
+					{Name: "Sultanahmet", URL: "/refine?search=Sultanahmet&pax=2&location_slug=turkey%2Fistanbul%2Fsultanahmet&location_id=901"},
+				},
 				RoomType:          "Hotel room",
 				Beds:              []travel.ListingBed{{BedType: "Queen", Quantity: 1}},
 				Facilities:        []travel.ListingFacility{{Category: "Bathroom", Items: []string{"Shower"}}},
@@ -342,6 +380,14 @@ func TestLocalPropertyTemplatesRender(t *testing.T) {
 						t.Errorf("rendered details page missing metadata %q", value)
 					}
 				}
+				for _, value := range []string{
+					`href="/refine?search=Istanbul&amp;pax=2&amp;location_slug=turkey%2Fistanbul&amp;location_id=331">Istanbul</a>`,
+					`href="/refine?search=Sultanahmet&amp;pax=2&amp;location_slug=turkey%2Fistanbul%2Fsultanahmet&amp;location_id=901">Sultanahmet</a>`,
+				} {
+					if !strings.Contains(output.String(), value) {
+						t.Errorf("details page omitted linked location breadcrumb %q", value)
+					}
+				}
 				if strings.Contains(output.String(), "The Green Pineapple") {
 					t.Error("details template rendered hard-coded sample property content")
 				}
@@ -361,6 +407,8 @@ func TestLocalPropertyTemplatesRender(t *testing.T) {
 					!strings.Contains(output.String(), `class="listing-skeleton-card"`) ||
 					!strings.Contains(output.String(), `data-load-more-loading hidden`) ||
 					!strings.Contains(output.String(), `class="listing-loading-spinner"`) ||
+					!strings.Contains(output.String(), `name="location_slug" type="hidden" value="usa/california/san-francisco"`) ||
+					!strings.Contains(output.String(), `name="location_id" type="hidden" value="178305"`) ||
 					!strings.Contains(output.String(), `id="property-listing-cards"`) {
 					t.Error("listing page omitted cursor-driven lazy-load controls or loading UI")
 				}
@@ -468,5 +516,30 @@ func TestBuildPropertyDetailsPageDataUsesAPIFieldsAndLocalGallery(t *testing.T) 
 		if image != fmt.Sprintf("/images/%d.jpg", i+1) {
 			t.Errorf("gallery image %d = %q", i, image)
 		}
+	}
+}
+
+func TestPropertyLocationBreadcrumbsLinkToCategoryListings(t *testing.T) {
+	listing := travel.Listing{
+		GeoInfo: travel.ListingGeoInfo{
+			City: "Istanbul",
+			Categories: []travel.GeoCategory{
+				{LocationID: "792", Name: "Turkey", Slug: "turkey", Type: "country"},
+				{LocationID: "331", Name: "Istanbul", Slug: "turkey/istanbul", Type: "city"},
+				{LocationID: "901", Name: "Sultanahmet", Slug: "turkey/istanbul/sultanahmet", Type: "neighborhood"},
+			},
+		},
+	}
+	breadcrumbs := propertyLocationBreadcrumbs(listing)
+	if len(breadcrumbs) != 2 {
+		t.Fatalf("breadcrumbs = %#v, want city and neighborhood", breadcrumbs)
+	}
+	if breadcrumbs[0].Name != "Istanbul" ||
+		breadcrumbs[0].URL != "/refine?search=Istanbul&pax=2&location_slug=turkey%2Fistanbul&location_id=331" {
+		t.Errorf("city breadcrumb = %#v", breadcrumbs[0])
+	}
+	if breadcrumbs[1].Name != "Sultanahmet" ||
+		breadcrumbs[1].URL != "/refine?search=Sultanahmet&pax=2&location_slug=turkey%2Fistanbul%2Fsultanahmet&location_id=901" {
+		t.Errorf("neighborhood breadcrumb = %#v", breadcrumbs[1])
 	}
 }

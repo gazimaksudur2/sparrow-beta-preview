@@ -43,6 +43,8 @@ type listingFilters struct {
 	maxPrice      string
 	petFriendly   string
 	ecoFriendly   string
+	locationSlug  string
+	locationID    string
 	amenities     []string
 	propertyTypes []string
 	cursor        string
@@ -65,6 +67,8 @@ type propertyListingPageData struct {
 	MaxPrice          string
 	PetFriendly       string
 	EcoFriendly       string
+	LocationSlug      string
+	LocationID        string
 	Amenities         []pageFilterOption
 	PropertyTypes     []pageFilterOption
 	Count             int
@@ -84,7 +88,7 @@ type propertyDetailsPageData struct {
 	HeadingTitle      string
 	PageTitle         string
 	Subtitle          string
-	Breadcrumb        []string
+	Breadcrumb        []propertyBreadcrumbItem
 	Images            []string
 	Stars             []int
 	IsNew             bool
@@ -114,6 +118,11 @@ type propertyDetailsPageData struct {
 	NearbyLocation    string
 	NearbyURL         string
 	BackURL           string
+}
+
+type propertyBreadcrumbItem struct {
+	Name string
+	URL  string
 }
 
 type propertyPolicyData struct {
@@ -199,7 +208,7 @@ func (c *PropertyListingController) loadInitial(filters listingFilters) {
 	ctx, cancel := context.WithTimeout(c.Ctx.Request.Context(), propertyPageTimeout)
 	defer cancel()
 
-	category, err := app.Travel.GetListings(ctx, filters.destination, filters.apiQuery())
+	category, err := getPropertyListings(ctx, app.Travel, filters)
 	if err != nil {
 		log.Printf("[property-listings] initial load destination=%q: %v", filters.destination, err)
 		c.loadMoreError(http.StatusBadGateway, "Could not load property listings.")
@@ -252,7 +261,7 @@ func (c *PropertyListingController) loadMore(filters listingFilters) {
 	ctx, cancel := context.WithTimeout(c.Ctx.Request.Context(), propertyPageTimeout)
 	defer cancel()
 
-	category, err := app.Travel.GetListings(ctx, filters.destination, filters.apiQuery())
+	category, err := getPropertyListings(ctx, app.Travel, filters)
 	if err != nil {
 		log.Printf("[property-listings] load more destination=%q cursor=%q: %v", filters.destination, filters.cursor, err)
 		c.loadMoreError(http.StatusBadGateway, "Could not load more listings.")
@@ -349,18 +358,31 @@ func parseListingFilters(values url.Values) (listingFilters, error) {
 		guests = values.Get("guests")
 	}
 	filters := listingFilters{
-		destination: strings.TrimSpace(destination),
-		dateStart:   strings.TrimSpace(values.Get("dateStart")),
-		dateEnd:     strings.TrimSpace(values.Get("dateEnd")),
-		guests:      strings.TrimSpace(guests),
-		minPrice:    strings.TrimSpace(values.Get("min_price")),
-		maxPrice:    strings.TrimSpace(values.Get("max_price")),
-		petFriendly: strings.TrimSpace(values.Get("pet_friendly")),
-		ecoFriendly: strings.TrimSpace(values.Get("eco_friendly")),
-		cursor:      strings.TrimSpace(values.Get("cursor")),
+		destination:  strings.TrimSpace(destination),
+		dateStart:    strings.TrimSpace(values.Get("dateStart")),
+		dateEnd:      strings.TrimSpace(values.Get("dateEnd")),
+		guests:       strings.TrimSpace(guests),
+		minPrice:     strings.TrimSpace(values.Get("min_price")),
+		maxPrice:     strings.TrimSpace(values.Get("max_price")),
+		petFriendly:  strings.TrimSpace(values.Get("pet_friendly")),
+		ecoFriendly:  strings.TrimSpace(values.Get("eco_friendly")),
+		locationSlug: strings.TrimSpace(values.Get("location_slug")),
+		locationID:   strings.TrimSpace(values.Get("location_id")),
+		cursor:       strings.TrimSpace(values.Get("cursor")),
 	}
 	if len(filters.destination) > 200 {
 		return listingFilters{}, fmt.Errorf("destination must be 200 characters or fewer")
+	}
+	if filters.locationSlug != "" {
+		if !travel.ValidLocationSlug(filters.locationSlug) {
+			return listingFilters{}, fmt.Errorf("invalid location_slug")
+		}
+		locationID, err := strconv.ParseUint(filters.locationID, 10, 64)
+		if err != nil || locationID == 0 {
+			return listingFilters{}, fmt.Errorf("location_id must be a positive integer when location_slug is set")
+		}
+	} else if filters.locationID != "" {
+		return listingFilters{}, fmt.Errorf("location_id requires location_slug")
 	}
 	for name, date := range map[string]string{"dateStart": filters.dateStart, "dateEnd": filters.dateEnd} {
 		if date == "" {
@@ -479,10 +501,21 @@ func (f listingFilters) apiQuery() url.Values {
 	return query
 }
 
+func getPropertyListings(ctx context.Context, client *travel.Client, filters listingFilters) (*travel.CategoryResponse, error) {
+	if filters.locationSlug != "" {
+		return client.GetListingsBySlug(ctx, filters.locationSlug, filters.locationID, filters.apiQuery())
+	}
+	return client.GetListings(ctx, filters.destination, filters.apiQuery())
+}
+
 func (f listingFilters) pageQuery() url.Values {
 	query := url.Values{}
 	if f.destination != "" {
 		query.Set("search", f.destination)
+	}
+	if f.locationSlug != "" {
+		query.Set("location_slug", f.locationSlug)
+		query.Set("location_id", f.locationID)
 	}
 	if f.dateStart != "" {
 		query.Set("dateStart", f.dateStart)
@@ -537,7 +570,7 @@ func encodeListingQuery(query url.Values) string {
 	orderedKeys := []string{
 		"search", "dateStart", "dateEnd", "pax",
 		"min_price", "max_price", "pet_friendly", "eco_friendly",
-		"amenities", "property_type", "cursor",
+		"amenities", "property_type", "location_slug", "location_id", "cursor",
 	}
 	var pairs []string
 	for _, key := range orderedKeys {
@@ -613,6 +646,8 @@ func buildListingPageData(filters listingFilters) propertyListingPageData {
 		MaxPrice:          filters.maxPrice,
 		PetFriendly:       filters.petFriendly,
 		EcoFriendly:       filters.ecoFriendly,
+		LocationSlug:      filters.locationSlug,
+		LocationID:        filters.locationID,
 		Amenities:         amenities,
 		PropertyTypes:     propertyTypes,
 		ClearFiltersURL:   clearURL,
@@ -730,7 +765,7 @@ func buildPropertyDetailsPageData(listing *travel.Listing, destination string) p
 		HeadingTitle:      headingTitle,
 		PageTitle:         headingTitle + " | Sparrow",
 		Subtitle:          strings.TrimSpace(property.Subtitle),
-		Breadcrumb:        listing.DisplayBreadcrumb(),
+		Breadcrumb:        propertyLocationBreadcrumbs(*listing),
 		Images:            []string{"/images/1.jpg", "/images/2.jpg", "/images/3.jpg", "/images/4.jpg"},
 		Stars:             stars,
 		IsNew:             property.IsNew,
@@ -761,6 +796,32 @@ func buildPropertyDetailsPageData(listing *travel.Listing, destination string) p
 		NearbyURL:         nearbyURL,
 		BackURL:           backURL,
 	}
+}
+
+func propertyLocationBreadcrumbs(listing travel.Listing) []propertyBreadcrumbItem {
+	names := listing.DisplayBreadcrumb()
+	breadcrumbs := make([]propertyBreadcrumbItem, len(names))
+	for i, name := range names {
+		breadcrumbs[i].Name = name
+		for _, category := range listing.GeoInfo.Categories {
+			if !strings.EqualFold(strings.TrimSpace(category.Name), name) ||
+				!travel.ValidLocationSlug(category.Slug) {
+				continue
+			}
+			locationID, err := strconv.ParseUint(strings.TrimSpace(category.LocationID), 10, 64)
+			if err != nil || locationID == 0 {
+				continue
+			}
+			query := url.Values{
+				"search":        {name},
+				"pax":           {"2"},
+				"location_slug": {category.Slug},
+				"location_id":   {strconv.FormatUint(locationID, 10)},
+			}
+			breadcrumbs[i].URL = "/refine?" + encodeListingQuery(query)
+		}
+	}
+	return breadcrumbs
 }
 
 func formatRoomSize(size float64) string {

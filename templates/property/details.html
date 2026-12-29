@@ -1,5 +1,5 @@
 <main class="property-page-main property-details-main">
-    <div class="property-breadcrumbs"><a href="/">Home</a><span aria-hidden="true">›</span><a href="{{.BackURL}}">Stays</a>{{range .Breadcrumb}}<span aria-hidden="true">›</span><span>{{.}}</span>{{end}}</div>
+    <div class="property-breadcrumbs"><a href="/">Home</a><span aria-hidden="true">›</span><a href="{{.BackURL}}">Stays</a>{{range .Breadcrumb}}<span aria-hidden="true">›</span>{{if .URL}}<a href="{{.URL}}">{{.Name}}</a>{{else}}<span>{{.Name}}</span>{{end}}{{end}}</div>
     <div class="detail-page-layout">
       <div class="detail-primary-content">
     <section class="detail-heading">

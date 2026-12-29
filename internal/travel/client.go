@@ -745,10 +745,30 @@ func (c *Client) GetListings(ctx context.Context, location string, query url.Val
 		return nil, fmt.Errorf("resolve listing location: %w", err)
 	}
 
-	categorySlug := loc.Slug
-	if c.categoryBaseURL != "" && loc.GeoInfo.LocationID != "" {
-		categorySlug = appendLocationID(categorySlug, loc.GeoInfo.LocationID)
+	return c.GetListingsBySlug(ctx, loc.Slug, loc.GeoInfo.LocationID, query)
+}
+
+// GetListingsBySlug fetches listings for an API location slug without resolving a keyword.
+func (c *Client) GetListingsBySlug(ctx context.Context, locationSlug, locationID string, query url.Values) (*CategoryResponse, error) {
+	locationSlug = strings.TrimSpace(locationSlug)
+	locationID = strings.TrimSpace(locationID)
+	if !ValidLocationSlug(locationSlug) {
+		return nil, fmt.Errorf("valid location slug is required")
 	}
+	if locationID != "" {
+		id, err := strconv.ParseUint(locationID, 10, 64)
+		if err != nil || id == 0 {
+			return nil, fmt.Errorf("location ID must be a positive integer")
+		}
+	}
+	categorySlug := locationSlug
+	if c.categoryBaseURL != "" && locationID != "" {
+		categorySlug = appendLocationID(categorySlug, locationID)
+	}
+	return c.getListingsByCategorySlug(ctx, categorySlug, query)
+}
+
+func (c *Client) getListingsByCategorySlug(ctx context.Context, categorySlug string, query url.Values) (*CategoryResponse, error) {
 	params := make(url.Values, len(query)+1)
 	for key, values := range query {
 		params[key] = append([]string(nil), values...)
@@ -764,6 +784,25 @@ func (c *Client) GetListings(ctx context.Context, location string, query url.Val
 		return nil, fmt.Errorf("decode filtered category listings: %w", err)
 	}
 	return &response, nil
+}
+
+// ValidLocationSlug reports whether a slash-delimited API location slug is safe to use.
+func ValidLocationSlug(slug string) bool {
+	if slug == "" || len(slug) > 500 || strings.Trim(slug, "/") != slug {
+		return false
+	}
+	for _, part := range strings.Split(slug, "/") {
+		if part == "" || part == "." || part == ".." {
+			return false
+		}
+		for _, r := range part {
+			if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' ||
+				r >= '0' && r <= '9' || r == '.' || r == '_' || r == '-') {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // ListingDetails returns a single listing by the ID from a category response.

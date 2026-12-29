@@ -355,6 +355,54 @@ func TestGetListingsForwardsFiltersAndStringCursor(t *testing.T) {
 	}
 }
 
+func TestGetListingsBySlugSkipsLocationResolutionAndUsesLocationID(t *testing.T) {
+	categoryRequests := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/category/v1/category/details/turkey:istanbul:901" {
+			t.Errorf("category path = %q", r.URL.Path)
+			http.NotFound(w, r)
+			return
+		}
+		categoryRequests++
+		if r.URL.Query().Get("items") != "1" || r.URL.Query().Get("limit") != "9" {
+			t.Errorf("category query = %v", r.URL.Query())
+		}
+		if r.Header.Get("X-Api-Key") != "test-key" {
+			t.Errorf("X-Api-Key = %q", r.Header.Get("X-Api-Key"))
+		}
+		_, _ = w.Write([]byte(`{"Result":{"Count":1,"Items":[]}}`))
+	}))
+	defer server.Close()
+
+	client := NewClient(server.URL+"/travel", "sparrow.example", "test-key")
+	client.SetCategoryBaseURL(server.URL + "/category/v1")
+	result, err := client.GetListingsBySlug(
+		context.Background(),
+		"turkey/istanbul",
+		"901",
+		url.Values{"limit": {"9"}},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Result.Count != 1 || categoryRequests != 1 {
+		t.Fatalf("result=%#v category requests=%d", result.Result, categoryRequests)
+	}
+}
+
+func TestValidLocationSlug(t *testing.T) {
+	for _, slug := range []string{"turkey/istanbul/sultanahmet", "usa", "usa/california/san-francisco"} {
+		if !ValidLocationSlug(slug) {
+			t.Errorf("ValidLocationSlug(%q) = false", slug)
+		}
+	}
+	for _, slug := range []string{"", "/turkey/istanbul", "turkey//istanbul", "turkey/../istanbul", "turkey:istanbul", "turkey?items=1"} {
+		if ValidLocationSlug(slug) {
+			t.Errorf("ValidLocationSlug(%q) = true", slug)
+		}
+	}
+}
+
 func TestListingDetailsUsesCategoryAPIBase(t *testing.T) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/category/v1/listing/details/CAT-DEMO-WHARF-0001", func(w http.ResponseWriter, r *http.Request) {
